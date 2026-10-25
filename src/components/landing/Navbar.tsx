@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldCheck, User, Sparkles } from "lucide-react";
+import { ShieldCheck, User } from "lucide-react";
 
 interface NavbarProps {
   onOpenOrderModal: (plan?: string) => void;
@@ -57,13 +57,6 @@ export function Navbar({ onOpenOrderModal }: NavbarProps) {
           >
             Verified Proof
           </a>
-          <Link
-            href="/r/demo"
-            className="text-[14px] font-semibold text-secondary flex items-center gap-1 hover:underline"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Live Tap Demo
-          </Link>
         </nav>
 
         {/* Action Buttons */}

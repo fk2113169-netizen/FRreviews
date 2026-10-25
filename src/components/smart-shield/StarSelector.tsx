@@ -281,7 +281,7 @@ export function StarSelector({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Tariq Ahmed"
+                  placeholder="e.g. Customer Name"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container"
@@ -295,7 +295,7 @@ export function StarSelector({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 0300 1234567"
+                  placeholder="e.g. 0333 7393471"
                   value={formContact}
                   onChange={(e) => setFormContact(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container"

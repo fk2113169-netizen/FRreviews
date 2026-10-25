@@ -6,7 +6,6 @@ import {
   MapPin,
   Lock,
   Award,
-  Sparkles,
 } from "lucide-react";
 
 export function Footer() {
@@ -63,15 +62,6 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <Link
-                  href="/r/demo"
-                  className="hover:text-white transition-colors flex items-center gap-1 text-secondary-fixed"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  Live Tap Portal (/r/demo)
-                </Link>
-              </li>
-              <li>
                 <Link href="/dashboard" className="hover:text-white transition-colors">
                   Merchant Command Center
                 </Link>
@@ -87,19 +77,19 @@ export function Footer() {
             <ul className="space-y-3 text-xs sm:text-sm text-outline-variant">
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-primary-fixed shrink-0" />
-                <a href="mailto:hello@frreviews.pk" className="hover:text-white transition-colors">
-                  hello@frreviews.pk
+                <a href="mailto:farazahm54@gamil.com" className="hover:text-white transition-colors">
+                  farazahm54@gamil.com
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#25D366] shrink-0" />
                 <a
-                  href="https://wa.me/923001234567"
+                  href="https://wa.me/923337393471"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
                 >
-                  +92 300 1234567 (WhatsApp)
+                  03337393471 (WhatsApp)
                 </a>
               </li>
               <li className="flex items-center gap-2.5">

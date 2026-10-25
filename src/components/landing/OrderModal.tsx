@@ -190,7 +190,7 @@ export function OrderModal({ isOpen, initialPlan = "automated_monthly", onClose 
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Aesthetic Dental Studio"
+                  placeholder="e.g. Your Business Name"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container"
@@ -227,7 +227,7 @@ export function OrderModal({ isOpen, initialPlan = "automated_monthly", onClose 
                   <input
                     type="tel"
                     required
-                    placeholder="e.g. 0300 1234567"
+                    placeholder="e.g. 0333 7393471"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container"

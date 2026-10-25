@@ -30,7 +30,7 @@ export function PreFooterCta({ onOpenOrderModal }: PreFooterCtaProps) {
             </button>
 
             <a
-              href="https://wa.me/923001234567?text=Hi%20FRreviews,%20I%20would%20like%20to%20get%20NFC%20review%20cards%20for%20my%20business."
+              href="https://wa.me/923337393471?text=Hi%20FRreviews,%20I%20would%20like%20to%20get%20NFC%20review%20cards%20for%20my%20business."
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 h-13 px-6 rounded-xl bg-[#25D366] text-white font-bold text-sm hover:opacity-95 transition-all text-center shadow-md active:scale-98"

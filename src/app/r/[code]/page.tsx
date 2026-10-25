@@ -28,7 +28,10 @@ export default async function SmartShieldPage(props: PageProps) {
     ? await store.getWorkspaceById(request.workspace_id)
     : (await store.getWorkspaces())[0];
 
-  const businessName = workspace ? workspace.name : "Apex Dental Studio";
+  const businessName =
+    code === "demo" || !workspace
+      ? "FRreviews Verified Merchant"
+      : workspace.name;
   const customerName = request?.customer_name || "";
   const customerContact = request?.customer_contact || "";
   const googleReviewUrl =

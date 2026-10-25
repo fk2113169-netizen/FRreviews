@@ -68,14 +68,14 @@ export function BentoFeatures() {
                   </div>
                 </div>
                 <span className="font-mono text-[11px] text-outline">
-                  Just now • Artisan Roast Cafe F-7
+                  Just now • Storefront Terminal #1
                 </span>
               </div>
               <div className="pt-3 space-y-2">
                 <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-                  ⚠️ Table #4 customer rated 2 stars:{" "}
+                  ⚠️ Counter customer rated 2 stars:{" "}
                   <span className="font-medium text-on-surface italic">
-                    &quot;Cold brew was great but sandwich took 25 mins.&quot;
+                    &quot;Great experience overall but checkout queue took longer than expected.&quot;
                   </span>
                 </p>
                 <div className="pt-1 flex flex-wrap items-center gap-2">
@@ -109,8 +109,8 @@ export function BentoFeatures() {
                 <Sparkles className="w-3.5 h-3.5" /> Generated Response
               </div>
               <p className="text-xs text-on-surface italic leading-relaxed">
-                &quot;Thanks for visiting BrightSmile, Michael! We&apos;re thrilled you had a comfortable
-                cleaning session with Dr. Jenkins.&quot;
+                &quot;Thanks for visiting us, Michael! We&apos;re thrilled you had a comfortable
+                session and appreciate your support.&quot;
               </p>
             </div>
           </div>

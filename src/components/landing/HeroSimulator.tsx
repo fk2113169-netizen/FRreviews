@@ -6,12 +6,10 @@ import {
   Wifi,
   Star,
   CheckCircle2,
-  ExternalLink,
   RotateCw,
   Smartphone,
   ShieldCheck,
 } from "lucide-react";
-import Link from "next/link";
 
 export function HeroSimulator() {
   const [isTapped, setIsTapped] = useState(false);
@@ -207,16 +205,8 @@ export function HeroSimulator() {
           )}
         </button>
 
-        <div className="w-full flex items-center justify-between text-[11px] text-outline px-1 pt-1">
-          <span>iPhone 12–16 &amp; Samsung Galaxy</span>
-          <Link
-            href="/r/demo"
-            target="_blank"
-            className="text-primary-container font-semibold hover:underline flex items-center gap-1"
-          >
-            <span>Open Real Tap URL</span>
-            <ExternalLink className="w-3 h-3" />
-          </Link>
+        <div className="w-full flex items-center justify-center text-[11px] text-outline px-1 pt-1 font-mono">
+          <span>Instant background NFC tag detection • iPhone &amp; Android</span>
         </div>
       </div>
 
