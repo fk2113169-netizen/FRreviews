@@ -15,8 +15,13 @@ import {
   Phone,
   Link as LinkIcon,
   FileText,
+  AlertCircle,
 } from "lucide-react";
-import { whatsAppOrderSchema, type WhatsAppOrderInput } from "@/lib/validations/schemas";
+import {
+  whatsAppOrderSchema,
+  isValidPakistaniPhone,
+  sanitizePakistaniPhone,
+} from "@/lib/validations/schemas";
 import { sanitizeText } from "@/lib/security/sanitizer";
 
 export type PricingTier = "starter" | "pro" | "automated";
@@ -51,6 +56,25 @@ export const PRICING_TIERS: Record<PricingTier, PlanConfig> = {
   },
 };
 
+const HARDCODED_WHATSAPP_FALLBACK = "923337393471";
+
+/**
+ * Resolves the production WhatsApp recipient number in strictly 923XXXXXXXXX format.
+ * Never undefined, even if .env.local is missing on Vercel deployment.
+ */
+function resolveWhatsAppNumber(): string {
+  const envVal = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
+  const raw = envVal && envVal.trim().length > 0 ? envVal : HARDCODED_WHATSAPP_FALLBACK;
+  const clean = raw.replace(/[\s\-\(\)\.\+]/g, "").replace(/^00/, "");
+  if (clean.startsWith("0")) {
+    return "92" + clean.slice(1);
+  }
+  if (!clean.startsWith("92")) {
+    return "92" + clean;
+  }
+  return clean;
+}
+
 interface OrderModalProps {
   isOpen: boolean;
   initialPlan?: string;
@@ -68,6 +92,52 @@ interface OrderModalDialogProps {
   onClose: () => void;
 }
 
+function validateField(name: string, value: string): string {
+  switch (name) {
+    case "fullName": {
+      const v = value.trim();
+      if (!v) return "Full Name is required";
+      if (v.length < 2) return "Full Name must be at least 2 characters";
+      if (v.length > 60) return "Full Name cannot exceed 60 characters";
+      return "";
+    }
+    case "businessName": {
+      const v = value.trim();
+      if (!v) return "Business Name is required";
+      if (v.length < 2) return "Business Name must be at least 2 characters";
+      if (v.length > 80) return "Business Name cannot exceed 80 characters";
+      return "";
+    }
+    case "cityArea": {
+      const v = value.trim();
+      if (!v) return "City / Area is required";
+      if (v.length < 2) return "City / Area must be at least 2 characters";
+      if (v.length > 60) return "City / Area cannot exceed 60 characters";
+      return "";
+    }
+    case "phone": {
+      const v = value.trim();
+      if (!v) return "Phone number is required";
+      if (!isValidPakistaniPhone(v)) {
+        return "Please enter a valid Pakistani mobile number (e.g. 0333 7393471 or +92 333 7393471)";
+      }
+      return "";
+    }
+    case "googleMapsLink": {
+      const v = value.trim();
+      if (v.length > 300) return "Google Maps Link cannot exceed 300 characters";
+      return "";
+    }
+    case "notes": {
+      const v = value.trim();
+      if (v.length > 200) return "Quantity / Notes cannot exceed 200 characters";
+      return "";
+    }
+    default:
+      return "";
+  }
+}
+
 function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
   const [selectedPlan, setSelectedPlan] = useState<PricingTier>(() => normalizePlanId(initialPlan));
   const [fullName, setFullName] = useState("");
@@ -77,7 +147,10 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
   const [googleMapsLink, setGoogleMapsLink] = useState("");
   const [notes, setNotes] = useState("");
 
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submittedAttempted, setSubmittedAttempted] = useState(false);
+
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
   const [waLink, setWaLink] = useState<string | null>(null);
 
@@ -92,36 +165,72 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  function handleFieldBlur(name: string, value: string) {
+    setTouched((prev) => ({ ...prev, [name]: true }));
+    const err = validateField(name, value);
+    setErrors((prev) => ({ ...prev, [name]: err }));
+  }
+
+  function handleFieldChange(name: string, value: string, setter: (v: string) => void) {
+    setter(value);
+    if (touched[name] || submittedAttempted) {
+      const err = validateField(name, value);
+      setErrors((prev) => ({ ...prev, [name]: err }));
+    }
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setErrors({});
+    setSubmittedAttempted(true);
+    setTouched({
+      fullName: true,
+      businessName: true,
+      cityArea: true,
+      phone: true,
+      googleMapsLink: true,
+      notes: true,
+    });
 
-    // 1. Sanitize user inputs to strip control characters & HTML
+    // 1. Run real-time inline validation across all inputs
+    const fieldErrors: Record<string, string> = {
+      fullName: validateField("fullName", fullName),
+      businessName: validateField("businessName", businessName),
+      cityArea: validateField("cityArea", cityArea),
+      phone: validateField("phone", phone),
+      googleMapsLink: validateField("googleMapsLink", googleMapsLink),
+      notes: validateField("notes", notes),
+    };
+
+    setErrors(fieldErrors);
+
+    const hasErrors = Object.values(fieldErrors).some((msg) => Boolean(msg));
+    if (hasErrors) {
+      return;
+    }
+
+    // 2. Strict Zod Validation & Sanitization
     const sanitizedData = {
       fullName: sanitizeText(fullName).replace(/[\r\n]+/g, " "),
       businessName: sanitizeText(businessName).replace(/[\r\n]+/g, " "),
       cityArea: sanitizeText(cityArea).replace(/[\r\n]+/g, " "),
-      phone: sanitizeText(phone).replace(/[\r\n]+/g, ""),
+      phone: sanitizePakistaniPhone(phone),
       googleMapsLink: sanitizeText(googleMapsLink).replace(/[\r\n]+/g, ""),
       notes: sanitizeText(notes),
       plan: selectedPlan,
     };
 
-    // 2. Strict Zod Validation
     const validation = whatsAppOrderSchema.safeParse(sanitizedData);
     if (!validation.success) {
-      const fieldErrors: Record<string, string> = {};
+      const zodErrors: Record<string, string> = {};
       validation.error.issues.forEach((issue) => {
-        const field = String(issue.path[0]);
-        if (!fieldErrors[field]) {
-          fieldErrors[field] = issue.message;
-        }
+        const field = issue.path[0] ? String(issue.path[0]) : "form";
+        zodErrors[field] = issue.message;
       });
-      setErrors(fieldErrors);
+      setErrors((prev) => ({ ...prev, ...zodErrors }));
       return;
     }
 
-    const validData: WhatsAppOrderInput = validation.data;
+    const validData = validation.data;
 
     // 3. Construct Formatted WhatsApp Message
     const tierConfig = PRICING_TIERS[validData.plan] || PRICING_TIERS.automated;
@@ -142,26 +251,45 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
       `*Name:* ${validData.fullName}`,
       `*Business:* ${validData.businessName}`,
       `*Location:* ${validData.cityArea}`,
-      `*Contact:* ${validData.phone}`,
+      `*Contact:* ${phone.trim()}`,
       `*Google Maps Link:* ${mapsLinkText}`,
       `*Notes:* ${notesText}`,
       "--------------------------",
       "Please confirm my order and share payment details.",
     ].join("\n");
 
-    // 4. Resolve Target WhatsApp Number
-    const rawNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "923337393471";
-    const targetWhatsAppNumber = rawNumber.replace(/^\+/, "").replace(/^0/, "92");
+    // 4. Resolve Production Fallback WhatsApp Number (strictly 923XXXXXXXXX)
+    const targetWhatsAppNumber = resolveWhatsAppNumber();
 
-    // 5. Build Deep Link & Trigger Redirect
+    // 5. Construct URL using api.whatsapp.com for reliable universal deep-linking
     const encodedMessage = encodeURIComponent(formattedMessage);
-    const deepLinkUrl = `https://wa.me/${targetWhatsAppNumber}?text=${encodedMessage}`;
+    const waUrl = `https://api.whatsapp.com/send?phone=${targetWhatsAppNumber}&text=${encodedMessage}`;
 
     setSubmittedMessage(formattedMessage);
-    setWaLink(deepLinkUrl);
+    setWaLink(waUrl);
 
-    // Redirect user to WhatsApp
-    window.open(deepLinkUrl, "_blank", "noopener,noreferrer");
+    // 6. Bypass Mobile Popup Blockers (iOS Safari, Instagram, WhatsApp webviews)
+    try {
+      // Programmatically click a dynamic anchor tag synchronously
+      const dynamicLink = document.createElement("a");
+      dynamicLink.href = waUrl;
+      dynamicLink.target = "_blank";
+      dynamicLink.rel = "noopener noreferrer";
+      document.body.appendChild(dynamicLink);
+      dynamicLink.click();
+      document.body.removeChild(dynamicLink);
+    } catch {
+      window.location.href = waUrl;
+    }
+
+    // Direct location fallback for webviews where popups are blocked
+    setTimeout(() => {
+      try {
+        window.location.href = waUrl;
+      } catch {
+        // Fallback handled by manual button in modal
+      }
+    }, 200);
   }
 
   return (
@@ -215,22 +343,11 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                 id="order-modal-title"
                 className="font-heading font-extrabold text-2xl text-on-surface"
               >
-                Opening WhatsApp...
+                Redirecting to WhatsApp...
               </h3>
               <p className="text-xs sm:text-sm text-on-surface-variant max-w-md mx-auto mt-1 leading-relaxed">
-                We&apos;ve pre-filled your exact order specs. Tap send in WhatsApp to finalize your dispatch details with our team.
+                We&apos;ve pre-filled your exact order specifications. If WhatsApp did not open automatically, tap the button below.
               </p>
-            </div>
-
-            {/* Message Preview Box */}
-            <div className="bg-surface-container-low rounded-2xl p-4 text-left border border-outline-variant/30 max-h-48 overflow-y-auto">
-              <div className="font-mono text-[11px] text-outline font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
-                <span>WhatsApp Order Preview</span>
-                <span className="text-[#25D366]">Ready to Send</span>
-              </div>
-              <pre className="font-mono text-xs text-on-surface whitespace-pre-wrap leading-relaxed select-all">
-                {submittedMessage}
-              </pre>
             </div>
 
             {/* Actions */}
@@ -242,7 +359,7 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                 className="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-md transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4 fill-white" />
-                <span>Open WhatsApp Again</span>
+                <span>Open WhatsApp App</span>
                 <ExternalLink className="w-3.5 h-3.5 ml-1" />
               </a>
 
@@ -253,6 +370,17 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
               >
                 Done / Close
               </button>
+            </div>
+
+            {/* Message Preview Box */}
+            <div className="bg-surface-container-low rounded-2xl p-4 text-left border border-outline-variant/30 max-h-44 overflow-y-auto mt-4">
+              <div className="font-mono text-[11px] text-outline font-bold uppercase tracking-wider mb-2 flex items-center justify-between">
+                <span>WhatsApp Order Message</span>
+                <span className="text-[#25D366]">Pre-filled</span>
+              </div>
+              <pre className="font-mono text-xs text-on-surface whitespace-pre-wrap leading-relaxed select-all">
+                {submittedMessage}
+              </pre>
             </div>
           </div>
         ) : (
@@ -278,7 +406,14 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
               Enter your business details below to generate a pre-configured WhatsApp order. No credit card or account creation needed.
             </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {errors.form && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center gap-2 text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                <span>{errors.form}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Pricing Tier Dropdown */}
               <div>
                 <label
@@ -314,24 +449,28 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                     htmlFor="full-name"
                     className="block text-xs font-semibold text-on-surface mb-1.5"
                   >
-                    Full Name <span className="text-error">*</span>
+                    Full Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
                       id="full-name"
                       type="text"
-                      required
                       placeholder="e.g. Faraz Ahmed"
                       value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
+                      onChange={(e) =>
+                        handleFieldChange("fullName", e.target.value, setFullName)
+                      }
+                      onBlur={() => handleFieldBlur("fullName", fullName)}
                       className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border ${
-                        errors.fullName ? "border-error" : "border-outline-variant"
+                        errors.fullName
+                          ? "border-red-500 ring-1 ring-red-500"
+                          : "border-outline-variant"
                       } bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container`}
                     />
                     <User className="w-4 h-4 text-outline absolute left-3 top-3 pointer-events-none" />
                   </div>
                   {errors.fullName && (
-                    <p className="text-[11px] text-error mt-1">{errors.fullName}</p>
+                    <p className="text-xs text-red-500 mt-1 font-medium">{errors.fullName}</p>
                   )}
                 </div>
 
@@ -340,24 +479,28 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                     htmlFor="business-name"
                     className="block text-xs font-semibold text-on-surface mb-1.5"
                   >
-                    Business Name <span className="text-error">*</span>
+                    Business Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
                       id="business-name"
                       type="text"
-                      required
                       placeholder="e.g. Artisan Cafe F-7"
                       value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
+                      onChange={(e) =>
+                        handleFieldChange("businessName", e.target.value, setBusinessName)
+                      }
+                      onBlur={() => handleFieldBlur("businessName", businessName)}
                       className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border ${
-                        errors.businessName ? "border-error" : "border-outline-variant"
+                        errors.businessName
+                          ? "border-red-500 ring-1 ring-red-500"
+                          : "border-outline-variant"
                       } bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container`}
                     />
                     <Store className="w-4 h-4 text-outline absolute left-3 top-3 pointer-events-none" />
                   </div>
                   {errors.businessName && (
-                    <p className="text-[11px] text-error mt-1">{errors.businessName}</p>
+                    <p className="text-xs text-red-500 mt-1 font-medium">{errors.businessName}</p>
                   )}
                 </div>
               </div>
@@ -369,24 +512,28 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                     htmlFor="city-area"
                     className="block text-xs font-semibold text-on-surface mb-1.5"
                   >
-                    City / Area <span className="text-error">*</span>
+                    City / Area <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
                       id="city-area"
                       type="text"
-                      required
                       placeholder="e.g. Islamabad, F-7"
                       value={cityArea}
-                      onChange={(e) => setCityArea(e.target.value)}
+                      onChange={(e) =>
+                        handleFieldChange("cityArea", e.target.value, setCityArea)
+                      }
+                      onBlur={() => handleFieldBlur("cityArea", cityArea)}
                       className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border ${
-                        errors.cityArea ? "border-error" : "border-outline-variant"
+                        errors.cityArea
+                          ? "border-red-500 ring-1 ring-red-500"
+                          : "border-outline-variant"
                       } bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container`}
                     />
                     <MapPin className="w-4 h-4 text-outline absolute left-3 top-3 pointer-events-none" />
                   </div>
                   {errors.cityArea && (
-                    <p className="text-[11px] text-error mt-1">{errors.cityArea}</p>
+                    <p className="text-xs text-red-500 mt-1 font-medium">{errors.cityArea}</p>
                   )}
                 </div>
 
@@ -395,24 +542,28 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                     htmlFor="phone-number"
                     className="block text-xs font-semibold text-on-surface mb-1.5"
                   >
-                    Phone Number (WhatsApp) <span className="text-error">*</span>
+                    Phone Number (WhatsApp) <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
                       id="phone-number"
                       type="tel"
-                      required
                       placeholder="e.g. 0333 7393471"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) =>
+                        handleFieldChange("phone", e.target.value, setPhone)
+                      }
+                      onBlur={() => handleFieldBlur("phone", phone)}
                       className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border ${
-                        errors.phone ? "border-error" : "border-outline-variant"
+                        errors.phone
+                          ? "border-red-500 ring-1 ring-red-500"
+                          : "border-outline-variant"
                       } bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container`}
                     />
                     <Phone className="w-4 h-4 text-outline absolute left-3 top-3 pointer-events-none" />
                   </div>
                   {errors.phone && (
-                    <p className="text-[11px] text-error mt-1">{errors.phone}</p>
+                    <p className="text-xs text-red-500 mt-1 font-medium">{errors.phone}</p>
                   )}
                 </div>
               </div>
@@ -432,15 +583,20 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                     type="text"
                     placeholder="Paste maps link here or leave blank to share in WhatsApp"
                     value={googleMapsLink}
-                    onChange={(e) => setGoogleMapsLink(e.target.value)}
+                    onChange={(e) =>
+                      handleFieldChange("googleMapsLink", e.target.value, setGoogleMapsLink)
+                    }
+                    onBlur={() => handleFieldBlur("googleMapsLink", googleMapsLink)}
                     className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border ${
-                      errors.googleMapsLink ? "border-error" : "border-outline-variant"
+                      errors.googleMapsLink
+                        ? "border-red-500 ring-1 ring-red-500"
+                        : "border-outline-variant"
                     } bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container`}
                   />
                   <LinkIcon className="w-4 h-4 text-outline absolute left-3 top-3 pointer-events-none" />
                 </div>
                 {errors.googleMapsLink && (
-                  <p className="text-[11px] text-error mt-1">{errors.googleMapsLink}</p>
+                  <p className="text-xs text-red-500 mt-1 font-medium">{errors.googleMapsLink}</p>
                 )}
               </div>
 
@@ -462,15 +618,20 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                     maxLength={200}
                     placeholder="e.g. Need 2 stands for front reception and billing counter"
                     value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
+                    onChange={(e) =>
+                      handleFieldChange("notes", e.target.value, setNotes)
+                    }
+                    onBlur={() => handleFieldBlur("notes", notes)}
                     className={`w-full pl-9 pr-3.5 py-2 rounded-xl border ${
-                      errors.notes ? "border-error" : "border-outline-variant"
+                      errors.notes
+                        ? "border-red-500 ring-1 ring-red-500"
+                        : "border-outline-variant"
                     } bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container`}
                   />
                   <FileText className="w-4 h-4 text-outline absolute left-3 top-2.5 pointer-events-none" />
                 </div>
                 {errors.notes && (
-                  <p className="text-[11px] text-error mt-1">{errors.notes}</p>
+                  <p className="text-xs text-red-500 mt-1 font-medium">{errors.notes}</p>
                 )}
               </div>
 

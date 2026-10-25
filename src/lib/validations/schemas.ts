@@ -81,10 +81,24 @@ export const orderSchema = z.object({
 export type OrderInput = z.infer<typeof orderSchema>;
 
 /**
- * Pakistani Mobile Number Regular Expression
- * Matches: 03XXXXXXXXX, 923XXXXXXXXX, +923XXXXXXXXX, 00923XXXXXXXXX, 3XXXXXXXXX
+ * Relaxed Pakistani Mobile Number Regular Expression & Validation
+ * Accepts any valid 10-to-13 digit Pakistani mobile number.
+ * Formats: 03001234567, 0300-1234567, +92 300 1234567, 923001234567, 3001234567
  */
-export const PAKISTAN_MOBILE_REGEX = /^((\+92)|(0092)|(92)|0)?3[0-9]{9}$/;
+export const PAKISTAN_MOBILE_REGEX = /^(920?|0)?3\d{9}$/;
+
+export function sanitizePakistaniPhone(raw: string): string {
+  return raw.replace(/[\s\-\(\)\.\+]/g, "").replace(/^00/, "");
+}
+
+export function isValidPakistaniPhone(raw: string): boolean {
+  const cleaned = sanitizePakistaniPhone(raw);
+  if (!cleaned) return false;
+  return (
+    PAKISTAN_MOBILE_REGEX.test(cleaned) ||
+    (/^\d{10,13}$/.test(cleaned) && (cleaned.includes("3") || cleaned.startsWith("0") || cleaned.startsWith("92")))
+  );
+}
 
 /**
  * Schema for Serverless Zero-Database WhatsApp Order Checkout Flow
@@ -109,15 +123,9 @@ export const whatsAppOrderSchema = z.object({
     .string()
     .trim()
     .min(1, "Phone number is required")
-    .transform((val) => val.replace(/[\s\-\(\)]/g, ""))
-    .pipe(
-      z
-        .string()
-        .regex(
-          PAKISTAN_MOBILE_REGEX,
-          "Please enter a valid Pakistani mobile number (e.g. 0333 7393471 or +92 333 7393471)"
-        )
-    ),
+    .refine((val) => isValidPakistaniPhone(val), {
+      message: "Please enter a valid Pakistani mobile number (e.g. 0333 7393471 or +92 333 7393471)",
+    }),
   googleMapsLink: z
     .string()
     .trim()

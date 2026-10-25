@@ -11,11 +11,14 @@ import {
 
 export function Footer() {
   const rawNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "923337393471";
-  const whatsappNumber = rawNumber.replace(/^\+/, "").replace(/^0/, "92");
+  const whatsappNumber = rawNumber
+    .replace(/[\s\-\(\)\.\+]/g, "")
+    .replace(/^00/, "")
+    .replace(/^0/, "92");
   const whatsappGreeting = encodeURIComponent(
     "Hi FRreviews, I have a question about your NFC review stands and system."
   );
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappGreeting}`;
+  const whatsappUrl = `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${whatsappGreeting}`;
 
   return (
     <footer className="w-full bg-inverse-surface text-inverse-on-surface">

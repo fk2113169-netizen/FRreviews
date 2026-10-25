@@ -8,11 +8,14 @@ interface PreFooterCtaProps {
 
 export function PreFooterCta({ onOpenOrderModal }: PreFooterCtaProps) {
   const rawNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "923337393471";
-  const whatsappNumber = rawNumber.replace(/^\+/, "").replace(/^0/, "92");
+  const whatsappNumber = rawNumber
+    .replace(/[\s\-\(\)\.\+]/g, "")
+    .replace(/^00/, "")
+    .replace(/^0/, "92");
   const greeting = encodeURIComponent(
     "Hi FRreviews, I have a question about your NFC review stands and system."
   );
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${greeting}`;
+  const whatsappUrl = `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${greeting}`;
 
   return (
     <div className="w-full bg-surface-container-low py-12 px-4 md:px-8 border-t border-surface-container">
