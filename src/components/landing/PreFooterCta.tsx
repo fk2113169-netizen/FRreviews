@@ -1,3 +1,5 @@
+"use client";
+
 import { MessageCircle, ArrowRight } from "lucide-react";
 
 interface PreFooterCtaProps {
@@ -5,6 +7,13 @@ interface PreFooterCtaProps {
 }
 
 export function PreFooterCta({ onOpenOrderModal }: PreFooterCtaProps) {
+  const rawNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "923337393471";
+  const whatsappNumber = rawNumber.replace(/^\+/, "").replace(/^0/, "92");
+  const greeting = encodeURIComponent(
+    "Hi FRreviews, I have a question about your NFC review stands and system."
+  );
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${greeting}`;
+
   return (
     <div className="w-full bg-surface-container-low py-12 px-4 md:px-8 border-t border-surface-container">
       <div className="max-w-[1240px] mx-auto">
@@ -22,21 +31,21 @@ export function PreFooterCta({ onOpenOrderModal }: PreFooterCtaProps) {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full lg:w-auto">
             <button
               type="button"
-              onClick={() => onOpenOrderModal("automated_monthly")}
-              className="inline-flex items-center justify-center h-13 px-7 rounded-xl bg-white text-primary font-bold text-sm shadow-md hover:bg-surface-container-low transition-all duration-200 hover:-translate-y-0.5 text-center active:scale-98"
+              onClick={() => onOpenOrderModal("automated")}
+              className="inline-flex items-center justify-center h-13 px-7 rounded-xl bg-white text-primary font-bold text-sm shadow-md hover:bg-surface-container-low transition-all duration-200 hover:-translate-y-0.5 text-center active:scale-98 cursor-pointer"
             >
               <span>Claim Hardware Stand</span>
               <ArrowRight className="w-4 h-4 ml-2" />
             </button>
 
             <a
-              href="https://wa.me/923337393471?text=Hi%20FRreviews,%20I%20would%20like%20to%20get%20NFC%20review%20cards%20for%20my%20business."
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 h-13 px-6 rounded-xl bg-[#25D366] text-white font-bold text-sm hover:opacity-95 transition-all text-center shadow-md active:scale-98"
+              className="inline-flex items-center justify-center gap-2 h-13 px-6 rounded-xl bg-[#25D366] text-white font-bold text-sm hover:opacity-95 transition-all text-center shadow-md active:scale-98 cursor-pointer"
             >
               <MessageCircle className="w-4 h-4 fill-white" />
-              <span>Chat on WhatsApp</span>
+              <span>Contact via WhatsApp</span>
             </a>
           </div>
         </div>

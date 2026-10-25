@@ -14,9 +14,9 @@ import { OrderModal } from "@/components/landing/OrderModal";
 
 export default function HomePage() {
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState("automated_monthly");
+  const [selectedPlan, setSelectedPlan] = useState("automated");
 
-  function handleOpenOrderModal(plan = "automated_monthly") {
+  function handleOpenOrderModal(plan = "automated") {
     setSelectedPlan(plan);
     setIsOrderModalOpen(true);
   }

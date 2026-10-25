@@ -117,7 +117,7 @@ export function PricingSection({ onOpenOrderModal }: PricingSectionProps) {
           <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-xs hover:shadow-md border border-surface-container transition-all flex flex-col justify-between">
             <div>
               <div className="mb-6">
-                <h3 className="font-heading font-bold text-xl text-on-surface">Countertop Pro</h3>
+                <h3 className="font-heading font-bold text-xl text-on-surface">Premium Display</h3>
                 <p className="text-xs sm:text-sm text-on-surface-variant mt-1.5 leading-relaxed">
                   For active reception desks and busy checkout counters.
                 </p>
@@ -162,9 +162,9 @@ export function PricingSection({ onOpenOrderModal }: PricingSectionProps) {
             <button
               type="button"
               onClick={() => onOpenOrderModal("pro")}
-              className="w-full py-3.5 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold text-sm text-center transition-colors border border-outline-variant/40"
+              className="w-full py-3.5 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold text-sm text-center transition-colors border border-outline-variant/40 cursor-pointer"
             >
-              Order Pro Hardware
+              Order Premium Display
             </button>
           </div>
 
@@ -225,14 +225,10 @@ export function PricingSection({ onOpenOrderModal }: PricingSectionProps) {
             <div>
               <button
                 type="button"
-                onClick={() =>
-                  onOpenOrderModal(
-                    billingCycle === "standard" ? "automated_monthly" : "automated_annual"
-                  )
-                }
-                className="w-full py-3.5 px-4 rounded-xl bg-primary-container text-on-primary font-bold text-sm text-center shadow-md hover:bg-primary transition-all duration-200 active:scale-98"
+                onClick={() => onOpenOrderModal("automated")}
+                className="w-full py-3.5 px-4 rounded-xl bg-primary-container text-on-primary font-bold text-sm text-center shadow-md hover:bg-primary transition-all duration-200 active:scale-98 cursor-pointer"
               >
-                Start 14-Day Free Trial
+                Start Scaling Reviews
               </button>
               <p className="font-mono text-[10px] text-center text-outline mt-2.5">
                 Hardware ships next business day • Cancel anytime

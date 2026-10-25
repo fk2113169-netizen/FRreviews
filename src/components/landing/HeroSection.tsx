@@ -47,11 +47,11 @@ export function HeroSection({ onOpenOrderModal }: HeroSectionProps) {
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => onOpenOrderModal("automated_monthly")}
+                onClick={() => onOpenOrderModal("automated")}
                 className="relative group inline-flex items-center justify-center h-13 px-7 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-all duration-200 hover:-translate-y-0.5 overflow-hidden text-center cursor-pointer"
               >
                 <span className="relative z-10 flex items-center gap-2">
-                  Get Your Hardware Kit
+                  Get Your Cards
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </span>
                 <div className="absolute inset-0 w-1/2 h-full bg-white/20 skew-x-12 -translate-x-full group-hover:translate-x-[300%] transition-transform duration-1000 ease-out"></div>

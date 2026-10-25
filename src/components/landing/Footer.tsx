@@ -6,9 +6,17 @@ import {
   MapPin,
   Lock,
   Award,
+  MessageCircle,
 } from "lucide-react";
 
 export function Footer() {
+  const rawNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "923337393471";
+  const whatsappNumber = rawNumber.replace(/^\+/, "").replace(/^0/, "92");
+  const whatsappGreeting = encodeURIComponent(
+    "Hi FRreviews, I have a question about your NFC review stands and system."
+  );
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappGreeting}`;
+
   return (
     <footer className="w-full bg-inverse-surface text-inverse-on-surface">
       <div className="max-w-[1240px] mx-auto px-4 md:px-8 pt-16 pb-12">
@@ -84,7 +92,7 @@ export function Footer() {
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#25D366] shrink-0" />
                 <a
-                  href="https://wa.me/923337393471"
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
@@ -95,6 +103,17 @@ export function Footer() {
               <li className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-primary-fixed shrink-0" />
                 <span>Islamabad, Pakistan</span>
+              </li>
+              <li className="pt-2">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#25D366] text-white font-bold text-xs hover:bg-[#20ba59] transition-all shadow-sm"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 fill-white" />
+                  <span>Contact via WhatsApp</span>
+                </a>
               </li>
             </ul>
           </div>

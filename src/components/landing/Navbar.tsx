@@ -71,8 +71,8 @@ export function Navbar({ onOpenOrderModal }: NavbarProps) {
 
           <button
             type="button"
-            onClick={() => onOpenOrderModal("automated_monthly")}
-            className="inline-flex items-center justify-center h-11 px-5 rounded-lg bg-primary-container text-on-primary font-semibold text-sm shadow-md hover:bg-primary transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
+            onClick={() => onOpenOrderModal("automated")}
+            className="inline-flex items-center justify-center h-11 px-5 rounded-lg bg-primary-container text-on-primary font-semibold text-sm shadow-md hover:bg-primary transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
           >
             Get Your Cards
           </button>
