@@ -7,7 +7,6 @@ import { CategoryMarquee } from "@/components/landing/CategoryMarquee";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { BentoFeatures } from "@/components/landing/BentoFeatures";
 import { PricingSection } from "@/components/landing/PricingSection";
-import { TestimonialsSection } from "@/components/landing/TestimonialsSection";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { PreFooterCta } from "@/components/landing/PreFooterCta";
 import { Footer } from "@/components/landing/Footer";
@@ -47,9 +46,6 @@ export default function HomePage() {
 
         {/* Pricing Tiers */}
         <PricingSection onOpenOrderModal={handleOpenOrderModal} />
-
-        {/* Verified Social Proof / Testimonials */}
-        <TestimonialsSection />
 
         {/* FAQ Accordion */}
         <FaqSection />

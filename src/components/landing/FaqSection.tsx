@@ -27,7 +27,7 @@ export function FaqSection() {
   ];
 
   return (
-    <section className="w-full bg-surface py-16 md:py-24">
+    <section className="w-full bg-surface-container-low py-16 md:py-24 border-t border-surface-container" id="faq">
       <div className="max-w-[800px] mx-auto px-4 md:px-8">
         <div className="text-center mb-12">
           <h2 className="font-heading font-extrabold text-2xl sm:text-3xl md:text-4xl text-on-surface mb-3">

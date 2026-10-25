@@ -57,8 +57,8 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#testimonials" className="hover:text-white transition-colors">
-                  Client Proof &amp; Case Studies
+                <a href="#faq" className="hover:text-white transition-colors">
+                  FAQ &amp; Hardware Compatibility
                 </a>
               </li>
               <li>

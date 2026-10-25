@@ -52,10 +52,10 @@ export function Navbar({ onOpenOrderModal }: NavbarProps) {
             Hardware &amp; Pricing
           </a>
           <a
-            href="#testimonials"
+            href="#faq"
             className="text-[14px] font-semibold text-on-surface-variant hover:text-primary-container transition-colors"
           >
-            Verified Proof
+            FAQ
           </a>
         </nav>
 

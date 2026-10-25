@@ -209,7 +209,7 @@ export function OrderModal({ isOpen, initialPlan = "automated_monthly", onClose 
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Dr. Ayesha Khan"
+                    placeholder="e.g. Tariq Khan"
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container"
