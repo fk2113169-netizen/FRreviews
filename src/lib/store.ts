@@ -26,22 +26,19 @@ export const store = {
     return data as Workspace[];
   },
 
-  async getWorkspaceById(id: string): Promise<Workspace> {
+  async getWorkspaceById(id: string): Promise<Workspace | undefined> {
     if (!isSupabaseConfigured || !supabase) {
-      const ws = await fallbackStore.getWorkspaceById(id);
-      return ws || (await fallbackStore.getWorkspaces())[0];
+      return fallbackStore.getWorkspaceById(id);
     }
     const { data, error } = await supabase
       .from("workspaces")
       .select("*")
       .or(`id.eq.${id},slug.eq.${id}`)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      const fallback = await fallbackStore.getWorkspaceById(id);
-      return fallback || (await fallbackStore.getWorkspaces())[0];
-    }
-    return data as Workspace;
+    // Never fall back to sample data here: it would show the wrong business.
+    if (error) console.error("Workspace lookup failed:", error.message);
+    return (data as Workspace | null) ?? undefined;
   },
 
   async updateWorkspace(
@@ -267,11 +264,9 @@ export const store = {
       .from("review_requests")
       .select("*")
       .eq("short_code", code)
-      .single();
-    if (error || !data) {
-      return fallbackStore.getReviewRequestByCode(code);
-    }
-    return data as ReviewRequest;
+      .maybeSingle();
+    if (error) console.error("Stand code lookup failed:", error.message);
+    return (data as ReviewRequest | null) ?? undefined;
   },
 
   async createReviewRequest(

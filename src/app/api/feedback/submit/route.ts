@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { store } from "@/lib/store";
+import { findStand } from "@/lib/stand";
 import { privateFeedbackSchema } from "@/lib/validations/schemas";
 import { sanitizeObject } from "@/lib/security/sanitizer";
 
@@ -14,25 +15,21 @@ export async function POST(req: NextRequest) {
     // 2. Security sanitization (strip HTML/script tags to prevent stored XSS)
     const sanitized = sanitizeObject(parsed);
 
-    let workspaceId: string | undefined;
-    let requestId: string | undefined;
-
-    if (sanitized.shortCode) {
-      const request = await store.getReviewRequestByCode(sanitized.shortCode);
-      if (request) {
-        workspaceId = request.workspace_id;
-        requestId = request.id;
-        await store.updateReviewRequest(request.id, {
-          status: "INTERCEPTED_PRIVATE",
-          rating_selected: sanitized.rating,
-          completed_at: new Date().toISOString(),
-        });
-      }
+    const stand = await findStand(sanitized.shortCode);
+    if (!stand) {
+      return NextResponse.json({ error: "Unknown stand code" }, { status: 404 });
+    }
+    // The public demo belongs to no business, so there is nowhere to save it.
+    if (!stand.workspace) {
+      return NextResponse.json({ success: true, demo: true });
     }
 
-    if (!workspaceId) {
-      const firstWs = (await store.getWorkspaces())[0];
-      workspaceId = firstWs.id;
+    if (stand.request) {
+      await store.updateReviewRequest(stand.request.id, {
+        status: "INTERCEPTED_PRIVATE",
+        rating_selected: sanitized.rating,
+        completed_at: new Date().toISOString(),
+      });
     }
 
     const sentiment =
@@ -43,8 +40,8 @@ export async function POST(req: NextRequest) {
         : "DISAPPOINTED";
 
     const feedback = await store.addPrivateFeedback({
-      workspace_id: workspaceId,
-      request_id: requestId,
+      workspace_id: stand.workspace.id,
+      request_id: stand.request?.id,
       customer_name: sanitized.customerName,
       customer_contact: sanitized.customerContact,
       rating: sanitized.rating,

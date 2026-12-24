@@ -1,25 +1,17 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter } from "next/font/google";
+import { Rethink_Sans } from "next/font/google";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const rethink = Rethink_Sans({
   subsets: ["latin"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-rethink",
   display: "swap",
-  weight: ["500", "600", "700", "800"],
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "FRreviews | Turn Happy Customers Into 5-Star Google Reviews Instantly",
+  title: "FRreviews | Get Google reviews at your counter",
   description:
-    "The high-velocity contactless NFC tap-to-review infrastructure designed for clinics, salons, and hospitality venues. Intercept negative feedback privately via WhatsApp and scale your Google Maps ranking.",
+    "Counter stands and cards that take customers to your Google review page when they hold their phone to them. No app needed. Delivered across Pakistan.",
   icons: {
     icon: "/favicon.ico",
   },
@@ -33,9 +25,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${inter.variable} h-full scroll-smooth antialiased`}
+      data-scroll-behavior="smooth"
+      className={`${rethink.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-surface text-on-surface">
+      <body className="min-h-full flex flex-col bg-white text-ink">
         {children}
       </body>
     </html>

@@ -527,10 +527,7 @@ export const fallbackStore = {
 
   async getWorkspaceById(id: string): Promise<Workspace | undefined> {
     loadStore();
-    return (
-      state.workspaces.find((w) => w.id === id || w.slug === id) ||
-      state.workspaces[0]
-    );
+    return state.workspaces.find((w) => w.id === id || w.slug === id);
   },
 
   async updateWorkspace(

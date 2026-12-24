@@ -1,68 +1,22 @@
-"use client";
-
-import { useState } from "react";
-import { Navbar } from "@/components/landing/Navbar";
-import { HeroSection } from "@/components/landing/HeroSection";
-import { CategoryMarquee } from "@/components/landing/CategoryMarquee";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { BentoFeatures } from "@/components/landing/BentoFeatures";
-import { PricingSection } from "@/components/landing/PricingSection";
-import { FaqSection } from "@/components/landing/FaqSection";
-import { PreFooterCta } from "@/components/landing/PreFooterCta";
-import { Footer } from "@/components/landing/Footer";
-import { OrderModal } from "@/components/landing/OrderModal";
+import { Hero } from "@/components/home/Hero";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { PrivateMessages } from "@/components/home/PrivateMessages";
+import { KitsAndOrder } from "@/components/home/KitsAndOrder";
+import { Questions } from "@/components/home/Questions";
+import { SiteFooter } from "@/components/home/SiteFooter";
 
 export default function HomePage() {
-  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState("automated");
-
-  function handleOpenOrderModal(plan = "automated") {
-    setSelectedPlan(plan);
-    setIsOrderModalOpen(true);
-  }
-
-  function handleCloseOrderModal() {
-    setIsOrderModalOpen(false);
-  }
-
   return (
-    <div className="min-h-screen bg-surface flex flex-col selection:bg-primary-container selection:text-white">
-      {/* 1. Header Navigation */}
-      <Navbar onOpenOrderModal={handleOpenOrderModal} />
-
-      {/* 2. Main Content Container */}
-      <main className="w-full pt-20 flex-1 flex flex-col">
-        {/* Hero Section */}
-        <HeroSection onOpenOrderModal={handleOpenOrderModal} />
-
-        {/* Category Marquee */}
-        <CategoryMarquee />
-
-        {/* How It Works (3 Steps) */}
+    <div id="top" className="text-[17px] leading-normal">
+      <Hero />
+      <main>
         <HowItWorks />
-
-        {/* Bento Features Grid */}
-        <BentoFeatures />
-
-        {/* Pricing Tiers */}
-        <PricingSection onOpenOrderModal={handleOpenOrderModal} />
-
-        {/* FAQ Accordion */}
-        <FaqSection />
-
-        {/* Pre-Footer Action Banner */}
-        <PreFooterCta onOpenOrderModal={handleOpenOrderModal} />
+        <PrivateMessages />
+        <KitsAndOrder>
+          <Questions />
+        </KitsAndOrder>
       </main>
-
-      {/* 3. Footer */}
-      <Footer />
-
-      {/* 4. Interactive Order & Trial Modal */}
-      <OrderModal
-        isOpen={isOrderModalOpen}
-        initialPlan={selectedPlan}
-        onClose={handleCloseOrderModal}
-      />
+      <SiteFooter />
     </div>
   );
 }

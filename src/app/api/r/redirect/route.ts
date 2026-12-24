@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { store } from "@/lib/store";
-import { getSafeRedirectUrl, isAllowedRedirectUrl } from "@/lib/security/redirect-validator";
+import { findStand } from "@/lib/stand";
+import { isAllowedRedirectUrl } from "@/lib/security/redirect-validator";
 import { sanitizeText } from "@/lib/security/sanitizer";
 
 export async function GET(req: NextRequest) {
@@ -19,19 +19,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL(rawTarget, req.url));
   }
 
-  // Otherwise, lookup by NFC code from trusted database
-  const safeCode = sanitizeText(rawCode || "demo");
-  const reviewRequest = await store.getReviewRequestByCode(safeCode);
-  const workspace = reviewRequest
-    ? await store.getWorkspaceById(reviewRequest.workspace_id)
-    : (await store.getWorkspaces())[0];
-
-  const destination =
-    workspace?.google_review_url ||
-    "https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4";
-
-  // Enforce allowlist check before redirecting
-  const safeUrl = getSafeRedirectUrl(destination);
-
-  return NextResponse.redirect(new URL(safeUrl));
+  // Otherwise look the code up. Unknown codes get the "not set up yet" page.
+  const code = sanitizeText(rawCode || "demo");
+  const stand = await findStand(code);
+  return NextResponse.redirect(
+    stand ? stand.googleReviewUrl : new URL(`/r/${encodeURIComponent(code)}`, req.url)
+  );
 }
