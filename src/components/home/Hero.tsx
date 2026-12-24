@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Logo } from "@/components/Logo";
 import { CounterScene } from "./CounterScene";
 
 const NAV = [
@@ -21,8 +22,8 @@ export function Hero() {
         className="absolute inset-x-0 bottom-0 h-[92px] border-t-10 border-[#ffe08a] bg-sun"
       />
       <header className="relative mx-auto flex max-w-[1240px] items-center justify-between gap-5 px-6 py-4.5">
-        <a href="#top" className={`text-[25px] font-extrabold tracking-[-0.02em] ${focus}`}>
-          FRreviews
+        <a href="#top" className={focus}>
+          <Logo onDark />
         </a>
         <nav aria-label="Main" className="hidden gap-8 font-medium md:flex">
           {NAV.map((item) => (

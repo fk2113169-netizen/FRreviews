@@ -12,6 +12,7 @@ export function middleware(request: NextRequest) {
     const isSensitive =
       pathname.startsWith("/api/feedback/submit") ||
       pathname.startsWith("/api/order") ||
+      pathname.startsWith("/api/replies") ||
       pathname.startsWith("/api/v1/request");
 
     const limit = isSensitive ? 15 : 120;

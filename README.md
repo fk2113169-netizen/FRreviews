@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-on-dark.svg">
+    <img src="public/brand/logo.svg" alt="FRreviews" width="420">
+  </picture>
+</p>
 
-## Getting Started
+<p align="center">
+  Counter stands and cards that take customers to a shop's Google review page when they hold their phone to them.
+</p>
 
-First, run the development server:
+<p align="center">
+  <a href="https://frreviews.vercel.app">frreviews.vercel.app</a>
+</p>
+
+![FRreviews: get Google reviews while customers are at your counter](src/app/opengraph-image.png)
+
+## What it does
+
+- **Homepage** (`/`): explains the product, shows the kits and the monthly plan, and writes the customer's order as a WhatsApp message.
+- **Tap page** (`/r/[code]`): opens when someone taps a stand. Everyone gets the same two choices, review on Google or message the owner, whatever they thought of their visit. Unknown codes show a "not set up yet" page. Try [the demo](https://frreviews.vercel.app/r/demo).
+- **Reply page** (`/replies`): a private, password-protected page that drafts replies to Google reviews in English, Urdu or Roman Urdu. A person checks every reply, and nothing is posted to Google automatically.
+
+## Run it
+
+You need Node.js 20.9 or newer.
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Settings
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Everything is optional for the homepage. Put these in `.env.local`, or in the Vercel project's environment variables. Never commit real values.
 
-## Learn More
+| Name | Used for |
+|---|---|
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Number that receives orders |
+| `REPLIES_PASSWORD` | Unlocks `/replies`, at least 12 characters |
+| `GEMINI_API_KEY` | Drafting review replies |
+| `GEMINI_MODEL` | Optional, to use a different Gemini model |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Database for shops, stand codes and private messages |
 
-To learn more about Next.js, take a look at the following resources:
+Without Supabase, the site uses sample data that is not saved in production.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
-## Deploy on Vercel
+## Logo
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The logo files are in [`public/brand`](public/brand): full logo and symbol, each for light backgrounds, dark backgrounds and one-colour printing.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Built with
+
+Next.js, React, TypeScript, Tailwind CSS, Zod and Supabase. Hosted on Vercel.

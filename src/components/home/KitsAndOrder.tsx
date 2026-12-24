@@ -5,15 +5,11 @@ import {
   checkOrder,
   orderMessage,
   whatsAppUrl,
-  type Billing,
   type Kit,
   type OrderDetails,
   type OrderErrors,
 } from "@/lib/whatsapp-order";
-import { CardsPicture, StandsPicture } from "./KitPictures";
-
-// Set to true once AI replies and tap counts really work.
-const PLAN_AVAILABLE: boolean = false;
+import { CardsPicture, ReplyPicture, StandsPicture } from "./KitPictures";
 
 const heading = "text-[clamp(32px,4vw,48px)] font-extrabold leading-[1.05] tracking-[-0.02em]";
 const card = "flex flex-col gap-3.5 rounded-[22px] p-7";
@@ -24,10 +20,10 @@ const field =
   "min-h-13 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const PLAN_INCLUDES = [
-  "Private messages from customers",
-  "AI replies to your reviews",
-  "Tap counts for every location",
-  "Priority support",
+  "Two pocket cards included",
+  "We write a reply to each new Google review",
+  "You approve it on WhatsApp before we post it",
+  "Replies in English, Urdu or Roman Urdu",
 ];
 
 interface TextFieldProps {
@@ -69,7 +65,6 @@ function TextField({ id, label, value, maxLength, error, autoComplete, onChange 
 export function KitsAndOrder({ children }: { children: ReactNode }) {
   const [order, setOrder] = useState<OrderDetails>({
     kit: "stands",
-    billing: "monthly",
     business: "",
     city: "",
     mapsLink: "",
@@ -77,7 +72,6 @@ export function KitsAndOrder({ children }: { children: ReactNode }) {
   const [tried, setTried] = useState(false);
 
   const update = (change: Partial<OrderDetails>) => setOrder((prev) => ({ ...prev, ...change }));
-  const yearly = order.billing === "yearly";
   const problems = checkOrder(order);
   const errors: OrderErrors = tried ? problems : {};
   const message = orderMessage(order);
@@ -93,8 +87,8 @@ export function KitsAndOrder({ children }: { children: ReactNode }) {
   return (
     <>
       <section id="kits" className="mx-auto max-w-[1240px] px-6 py-16 md:py-22">
-        <h2 className={heading}>{PLAN_AVAILABLE ? "Buy it once, or let us run it" : "Buy it once, with no monthly fee"}</h2>
-        <div className={`mt-10 grid gap-6 ${PLAN_AVAILABLE ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
+        <h2 className={heading}>Buy it once, or let us answer your reviews too</h2>
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
           <article className={`${card} bg-mist`}>
             <CardsPicture />
             <h3 className="text-[26px] font-bold leading-tight">Two pocket cards</h3>
@@ -102,7 +96,7 @@ export function KitsAndOrder({ children }: { children: ReactNode }) {
               For a single desk, or for anyone who works at the customer’s place.
             </p>
             <p className={price}>Rs. 2,999</p>
-            <p>Paid once.</p>
+            <p>Paid once. No monthly fee.</p>
             <a
               href="#order"
               onClick={() => update({ kit: "cards" })}
@@ -130,41 +124,26 @@ export function KitsAndOrder({ children }: { children: ReactNode }) {
             </a>
           </article>
 
-          {PLAN_AVAILABLE && (
-            <article className={`${card} bg-brand text-white`}>
-              <h3 className="text-[26px] font-bold leading-tight">Managed plan</h3>
-              <p className="text-[#e4ecff]">Two stands included, and we look after the rest.</p>
-              <div role="group" aria-label="Billing" className="flex rounded-xl bg-brand-deep p-1">
-                {(["monthly", "yearly"] as Billing[]).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={order.billing === option}
-                    onClick={() => update({ billing: option })}
-                    className="min-h-11 flex-1 cursor-pointer rounded-[9px] px-2 font-bold leading-tight focus-visible:outline-3 focus-visible:outline-sun aria-pressed:bg-white aria-pressed:text-brand"
-                  >
-                    {option === "monthly" ? "Monthly" : "Yearly, save 20%"}
-                  </button>
-                ))}
-              </div>
-              <p className={price}>{yearly ? "Rs. 3,999" : "Rs. 4,999"} a month</p>
-              <p>{yearly ? "Billed yearly." : "Cancel anytime."}</p>
-              <ul>
-                {PLAN_INCLUDES.map((item) => (
-                  <li key={item} className="border-t border-[#6f93f0] py-2.5">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <a
-                href="#order"
-                onClick={() => update({ kit: "plan" })}
-                className={`${cardLink} bg-white text-brand hover:bg-sky focus-visible:outline-sun`}
-              >
-                Start the plan
-              </a>
-            </article>
-          )}
+          <article className={`${card} bg-brand text-white`}>
+            <ReplyPicture />
+            <h3 className="text-[26px] font-bold leading-tight">Monthly plan</h3>
+            <p className={price}>Rs. 4,999 a month</p>
+            <p>Monthly subscription. Cancel anytime.</p>
+            <ul>
+              {PLAN_INCLUDES.map((item) => (
+                <li key={item} className="border-t border-[#6f93f0] py-2.5">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <a
+              href="#order"
+              onClick={() => update({ kit: "plan" })}
+              className={`${cardLink} bg-white text-brand hover:bg-sky focus-visible:outline-sun`}
+            >
+              Start the plan
+            </a>
+          </article>
         </div>
       </section>
 
@@ -189,11 +168,7 @@ export function KitsAndOrder({ children }: { children: ReactNode }) {
               >
                 <option value="cards">Two pocket cards, Rs. 2,999</option>
                 <option value="stands">Two counter stands, Rs. 6,999</option>
-                {PLAN_AVAILABLE && (
-                  <option value="plan">
-                    Managed plan, {yearly ? "Rs. 3,999 a month, billed yearly" : "Rs. 4,999 a month"}
-                  </option>
-                )}
+                <option value="plan">Monthly plan, Rs. 4,999 a month</option>
               </select>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

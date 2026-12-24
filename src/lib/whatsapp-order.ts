@@ -1,11 +1,9 @@
 import { sanitizeText } from "@/lib/security/sanitizer";
 
 export type Kit = "cards" | "stands" | "plan";
-export type Billing = "monthly" | "yearly";
 
 export interface OrderDetails {
   kit: Kit;
-  billing: Billing;
   business: string;
   city: string;
   mapsLink: string;
@@ -27,12 +25,10 @@ function oneLine(value: string): string {
   return sanitizeText(value).replace(/\s+/g, " ");
 }
 
-function kitText(kit: Kit, billing: Billing): string {
+function kitText(kit: Kit): string {
   if (kit === "cards") return "the two pocket cards (Rs. 2,999)";
   if (kit === "stands") return "the two counter stands (Rs. 6,999)";
-  return billing === "yearly"
-    ? "the managed plan, billed yearly (Rs. 3,999 a month)"
-    : "the managed plan (Rs. 4,999 a month)";
+  return "the monthly plan (Rs. 4,999 a month)";
 }
 
 export function checkOrder(order: OrderDetails): OrderErrors {
@@ -50,11 +46,11 @@ export function orderMessage(order: OrderDetails): string {
   const city = oneLine(order.city);
   const link = order.kit === "plan" ? oneLine(order.mapsLink) : "";
   return (
-    `Hi FRreviews, I’d like to order ${kitText(order.kit, order.billing)} for ${business}` +
+    `Hi FRreviews, I’d like to order ${kitText(order.kit)} for ${business}` +
     `${city ? ` in ${city}` : ""}.${link ? ` Google Maps: ${link}` : ""}`
   );
 }
 
-export function whatsAppUrl(message: string): string {
-  return `https://api.whatsapp.com/send?phone=${whatsAppNumber()}&text=${encodeURIComponent(message)}`;
+export function whatsAppUrl(message: string, number = whatsAppNumber()): string {
+  return `https://api.whatsapp.com/send?phone=${number}&text=${encodeURIComponent(message)}`;
 }

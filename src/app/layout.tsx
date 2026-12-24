@@ -9,12 +9,16 @@ const rethink = Rethink_Sans({
 });
 
 export const metadata: Metadata = {
+  // Update this when the site moves to its own domain.
+  metadataBase: new URL("https://frreviews.vercel.app"),
   title: "FRreviews | Get Google reviews at your counter",
   description:
     "Counter stands and cards that take customers to your Google review page when they hold their phone to them. No app needed. Delivered across Pakistan.",
-  icons: {
-    icon: "/favicon.ico",
+  openGraph: {
+    type: "website",
+    siteName: "FRreviews",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

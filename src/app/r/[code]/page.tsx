@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findStand } from "@/lib/stand";
+import { Logo } from "@/components/Logo";
 import { ReviewChoice } from "@/components/tap/ReviewChoice";
 
 interface PageProps {
@@ -36,10 +37,12 @@ export default async function TapPage(props: PageProps) {
       />
       <p className="text-[15px] text-ink-soft">
         {!stand.workspace && "This is a demo, so messages aren’t saved. "}
-        Review stand by{" "}
-        <Link href="/" className="underline underline-offset-4">
-          FRreviews
-        </Link>
+        <span className="mt-2 flex items-center gap-2">
+          Review stand by
+          <Link href="/" className="text-ink">
+            <Logo size="small" />
+          </Link>
+        </span>
       </p>
     </main>
   );
