@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   ShieldCheck,
   Mail,
@@ -71,11 +70,6 @@ export function Footer() {
                 <a href="#faq" className="hover:text-white transition-colors">
                   FAQ &amp; Hardware Compatibility
                 </a>
-              </li>
-              <li>
-                <Link href="/dashboard" className="hover:text-white transition-colors">
-                  Merchant Command Center
-                </Link>
               </li>
             </ul>
           </div>

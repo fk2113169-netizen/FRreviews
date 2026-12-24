@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldCheck, User } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 interface NavbarProps {
   onOpenOrderModal: (plan?: string) => void;
@@ -61,14 +61,6 @@ export function Navbar({ onOpenOrderModal }: NavbarProps) {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors border border-outline-variant/40"
-          >
-            <User className="w-3.5 h-3.5" />
-            <span>Merchant Portal</span>
-          </Link>
-
           <button
             type="button"
             onClick={() => onOpenOrderModal("automated")}

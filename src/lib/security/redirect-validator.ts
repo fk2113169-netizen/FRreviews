@@ -36,7 +36,7 @@ export function isAllowedRedirectUrl(targetUrl: unknown): boolean {
     return false;
   }
 
-  // Allow safe relative paths (e.g. /dashboard, /r/demo)
+  // Allow safe relative paths (e.g. /r/demo)
   if (trimmed.startsWith("/") && !trimmed.startsWith("/api") && !trimmed.includes("://")) {
     return true;
   }

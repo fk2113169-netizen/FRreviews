@@ -103,45 +103,58 @@ export function isValidPakistaniPhone(raw: string): boolean {
 /**
  * Schema for Serverless Zero-Database WhatsApp Order Checkout Flow
  */
-export const whatsAppOrderSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, "Full Name must be at least 2 characters")
-    .max(60, "Full Name cannot exceed 60 characters"),
-  businessName: z
-    .string()
-    .trim()
-    .min(2, "Business Name must be at least 2 characters")
-    .max(80, "Business Name cannot exceed 80 characters"),
-  cityArea: z
-    .string()
-    .trim()
-    .min(2, "City / Area is required")
-    .max(60, "City / Area cannot exceed 60 characters"),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Phone number is required")
-    .refine((val) => isValidPakistaniPhone(val), {
-      message: "Please enter a valid Pakistani mobile number (e.g. 0333 7393471 or +92 333 7393471)",
+export const whatsAppOrderSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full Name must be at least 2 characters")
+      .max(60, "Full Name cannot exceed 60 characters"),
+    businessName: z
+      .string()
+      .trim()
+      .min(2, "Business Name must be at least 2 characters")
+      .max(80, "Business Name cannot exceed 80 characters"),
+    cityArea: z
+      .string()
+      .trim()
+      .min(2, "City / Area is required")
+      .max(60, "City / Area cannot exceed 60 characters"),
+    phone: z
+      .string()
+      .trim()
+      .min(1, "Phone / WhatsApp number is required")
+      .refine((val) => isValidPakistaniPhone(val), {
+        message: "Please enter a valid Pakistani mobile number (e.g. 0333 7393471 or +92 333 7393471)",
+      }),
+    googleMapsLink: z
+      .string()
+      .trim()
+      .max(300, "Google Maps Link cannot exceed 300 characters")
+      .optional()
+      .or(z.literal("")),
+    notes: z
+      .string()
+      .trim()
+      .max(200, "Quantity / Notes cannot exceed 200 characters")
+      .optional()
+      .or(z.literal("")),
+    plan: z.enum(["starter", "pro", "automated"], {
+      message: "Please select a valid pricing tier",
     }),
-  googleMapsLink: z
-    .string()
-    .trim()
-    .max(300, "Google Maps Link cannot exceed 300 characters")
-    .optional()
-    .or(z.literal("")),
-  notes: z
-    .string()
-    .trim()
-    .max(200, "Quantity / Notes cannot exceed 200 characters")
-    .optional()
-    .or(z.literal("")),
-  plan: z.enum(["starter", "pro", "automated"], {
-    message: "Please select a valid pricing tier",
-  }),
-});
+  })
+  .superRefine((data, ctx) => {
+    if (data.plan === "automated") {
+      const link = data.googleMapsLink?.trim() || "";
+      if (link.length < 5) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["googleMapsLink"],
+          message: "Google Maps Business Link is required for Automated Engine onboarding",
+        });
+      }
+    }
+  });
 
 export type WhatsAppOrderInput = z.infer<typeof whatsAppOrderSchema>;
 

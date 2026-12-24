@@ -92,7 +92,7 @@ interface OrderModalDialogProps {
   onClose: () => void;
 }
 
-function validateField(name: string, value: string): string {
+function validateField(name: string, value: string, plan: PricingTier = "automated"): string {
   switch (name) {
     case "fullName": {
       const v = value.trim();
@@ -125,6 +125,10 @@ function validateField(name: string, value: string): string {
     }
     case "googleMapsLink": {
       const v = value.trim();
+      if (plan === "automated") {
+        if (!v) return "Google Maps Business Link is required for Automated Engine onboarding";
+        if (v.length < 5) return "Please enter a valid Google Maps URL (e.g. https://maps.app.goo.gl/...)";
+      }
       if (v.length > 300) return "Google Maps Link cannot exceed 300 characters";
       return "";
     }
@@ -165,16 +169,24 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  function handlePlanChange(newPlan: PricingTier) {
+    setSelectedPlan(newPlan);
+    if (touched.googleMapsLink || submittedAttempted) {
+      const err = validateField("googleMapsLink", googleMapsLink, newPlan);
+      setErrors((prev) => ({ ...prev, googleMapsLink: err }));
+    }
+  }
+
   function handleFieldBlur(name: string, value: string) {
     setTouched((prev) => ({ ...prev, [name]: true }));
-    const err = validateField(name, value);
+    const err = validateField(name, value, selectedPlan);
     setErrors((prev) => ({ ...prev, [name]: err }));
   }
 
   function handleFieldChange(name: string, value: string, setter: (v: string) => void) {
     setter(value);
     if (touched[name] || submittedAttempted) {
-      const err = validateField(name, value);
+      const err = validateField(name, value, selectedPlan);
       setErrors((prev) => ({ ...prev, [name]: err }));
     }
   }
@@ -193,12 +205,12 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
 
     // 1. Run real-time inline validation across all inputs
     const fieldErrors: Record<string, string> = {
-      fullName: validateField("fullName", fullName),
-      businessName: validateField("businessName", businessName),
-      cityArea: validateField("cityArea", cityArea),
-      phone: validateField("phone", phone),
-      googleMapsLink: validateField("googleMapsLink", googleMapsLink),
-      notes: validateField("notes", notes),
+      fullName: validateField("fullName", fullName, selectedPlan),
+      businessName: validateField("businessName", businessName, selectedPlan),
+      cityArea: validateField("cityArea", cityArea, selectedPlan),
+      phone: validateField("phone", phone, selectedPlan),
+      googleMapsLink: validateField("googleMapsLink", googleMapsLink, selectedPlan),
+      notes: validateField("notes", notes, selectedPlan),
     };
 
     setErrors(fieldErrors);
@@ -244,19 +256,26 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
         ? validData.notes.trim()
         : "Standard package";
 
+    const isSubscription = validData.plan === "automated";
+    const headerTitle = isSubscription
+      ? "*New Subscription & AI Onboarding - FRreviews* 🤖"
+      : "*New Hardware Order - FRreviews* 🚀";
+
     const formattedMessage = [
-      "*New Order - FRreviews* 🚀",
+      headerTitle,
       "--------------------------",
       `*Selected Plan:* ${tierAndPrice}`,
-      `*Name:* ${validData.fullName}`,
-      `*Business:* ${validData.businessName}`,
-      `*Location:* ${validData.cityArea}`,
-      `*Contact:* ${phone.trim()}`,
+      `*Full Name:* ${validData.fullName}`,
+      `*Business Name:* ${validData.businessName}`,
+      `*City / Area:* ${validData.cityArea}`,
+      `*Phone / WhatsApp:* ${phone.trim()}`,
       `*Google Maps Link:* ${mapsLinkText}`,
-      `*Notes:* ${notesText}`,
+      validData.notes && validData.notes.trim().length > 0 ? `*Notes:* ${notesText}` : null,
       "--------------------------",
-      "Please confirm my order and share payment details.",
-    ].join("\n");
+      isSubscription
+        ? "Please confirm my Automated Engine subscription and initiate AI backend agent onboarding."
+        : "Please confirm my order and share delivery / payment details.",
+    ].filter(Boolean).join("\n");
 
     // 4. Resolve Production Fallback WhatsApp Number (strictly 923XXXXXXXXX)
     const targetWhatsAppNumber = resolveWhatsAppNumber();
@@ -427,19 +446,29 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                   <select
                     id="plan-select"
                     value={selectedPlan}
-                    onChange={(e) => setSelectedPlan(e.target.value as PricingTier)}
+                    onChange={(e) => handlePlanChange(e.target.value as PricingTier)}
                     className="w-full appearance-none px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-xs sm:text-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary-container pr-10 cursor-pointer"
                   >
+                    <option value="automated">
+                      Automated Engine (Rs. 4,999/month - Free Rs. 6,999 Hardware Kit)
+                    </option>
                     <option value="starter">Starter Pack (Rs. 2,999 One-time)</option>
                     <option value="pro">Premium Display (Rs. 6,999 One-time)</option>
-                    <option value="automated">
-                      Automated Engine (Rs. 4,999/month - Rs. 0 Hardware)
-                    </option>
                   </select>
                   <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-outline">
                     <Sparkles className="w-4 h-4 text-primary-container" />
                   </div>
                 </div>
+
+                {selectedPlan === "automated" && (
+                  <div className="mt-2.5 p-3 rounded-xl bg-primary-container/10 border border-primary-container/20 flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-primary-container shrink-0 mt-0.5" />
+                    <div className="text-[11px] leading-relaxed text-on-surface">
+                      <strong className="text-primary-container font-semibold">AI Automated Subscription:</strong>{" "}
+                      Includes free Rs. 6,999 hardware kit + smart 1-3★ review shield + backend AI auto-responder.
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Full Name & Business Name */}
@@ -568,20 +597,35 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                 </div>
               </div>
 
-              {/* Google Maps / Business Link (Optional) */}
+              {/* Google Maps / Business Link */}
               <div>
                 <label
                   htmlFor="maps-link"
                   className="block text-xs font-semibold text-on-surface mb-1.5 flex items-center justify-between"
                 >
-                  <span>Google Maps / Business Link</span>
-                  <span className="text-[11px] text-outline font-normal">Optional</span>
+                  <span className="flex items-center gap-1">
+                    <span>Google Maps Business Link</span>
+                    {selectedPlan === "automated" ? (
+                      <span className="text-red-500">*</span>
+                    ) : (
+                      <span className="text-[11px] text-outline font-normal">(Optional)</span>
+                    )}
+                  </span>
+                  {selectedPlan === "automated" && (
+                    <span className="text-[10px] font-mono font-bold text-primary-container bg-primary-container/10 px-2 py-0.5 rounded">
+                      Required for AI Setup
+                    </span>
+                  )}
                 </label>
                 <div className="relative">
                   <input
                     id="maps-link"
                     type="text"
-                    placeholder="Paste maps link here or leave blank to share in WhatsApp"
+                    placeholder={
+                      selectedPlan === "automated"
+                        ? "Paste Google Maps profile link (e.g. https://maps.app.goo.gl/...)"
+                        : "Paste maps link here or leave blank to share in WhatsApp"
+                    }
                     value={googleMapsLink}
                     onChange={(e) =>
                       handleFieldChange("googleMapsLink", e.target.value, setGoogleMapsLink)
@@ -595,9 +639,13 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                   />
                   <LinkIcon className="w-4 h-4 text-outline absolute left-3 top-3 pointer-events-none" />
                 </div>
-                {errors.googleMapsLink && (
+                {errors.googleMapsLink ? (
                   <p className="text-xs text-red-500 mt-1 font-medium">{errors.googleMapsLink}</p>
-                )}
+                ) : selectedPlan === "automated" ? (
+                  <p className="text-[11px] text-outline mt-1 font-mono">
+                    Used to train your backend AI review auto-responder &amp; sync your profile.
+                  </p>
+                ) : null}
               </div>
 
               {/* Quantity / Notes (Optional) */}
@@ -641,7 +689,11 @@ function OrderModalDialog({ initialPlan, onClose }: OrderModalDialogProps) {
                 className="w-full mt-2 py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-md transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4 fill-white" />
-                <span>Send Order via WhatsApp</span>
+                <span>
+                  {selectedPlan === "automated"
+                    ? "Start Automated Subscription via WhatsApp"
+                    : "Send Order via WhatsApp"}
+                </span>
               </button>
 
               {/* Trust Badge */}

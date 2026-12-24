@@ -18,7 +18,7 @@ export function FaqSection() {
     },
     {
       q: "Can I change my Google review link if we relocate or rebrand?",
-      a: "Absolutely. Every card and acrylic stand connects through dynamic cloud redirection. You can modify your destination URL, trigger internal gating, or switch platforms from your merchant portal without replacing any physical hardware.",
+      a: "Absolutely. Every card and acrylic stand connects through dynamic cloud redirection. You can modify your destination URL, trigger internal gating, or switch platforms anytime via our priority WhatsApp support without replacing any physical hardware.",
     },
     {
       q: "Is the Smart Review Gating compliant with Google's policies?",
