@@ -56,7 +56,7 @@ npm run db:migrate
 npm run shop:add -- --name "Shop name" --google "https://g.page/r/.../review" --phone 03001234567 --stands 2
 ```
 
-The second command adds a shop and prints the link to write onto each stand. Both use `DATABASE_URL` from your terminal, or from `.env.development.local`.
+The second command adds a shop and prints the link to write onto each stand. Both use the test database in `.env.development.local`. Put `live:` in front, as in `npm run live:shop:add`, to use the live database in `.env.live.local`.
 
 ## Checks
 
