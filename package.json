@@ -10,7 +10,9 @@
     "db:migrate": "node --env-file-if-exists=.env.development.local scripts/migrate.mjs",
     "shop:add": "node --env-file-if-exists=.env.development.local scripts/add-shop.mjs",
     "live:db:migrate": "node --env-file=.env.live.local scripts/migrate.mjs",
-    "live:shop:add": "node --env-file=.env.live.local scripts/add-shop.mjs"
+    "live:shop:add": "node --env-file=.env.live.local scripts/add-shop.mjs",
+    "shop:link": "node --env-file-if-exists=.env.development.local scripts/owner-link.mjs",
+    "live:shop:link": "node --env-file=.env.live.local scripts/owner-link.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

@@ -1,8 +1,8 @@
-// Adds a shop and gives each of its stands a permanent code.
+// Adds a shop with a private messages link for its owner, and gives each of its stands a permanent code.
 // npm run shop:add -- --name "Chai Corner" --google "https://g.page/r/.../review" --phone 03001234567 --stands 2
-import { randomInt } from "node:crypto";
 import { parseArgs } from "node:util";
 import { neon } from "@neondatabase/serverless";
+import { newOwnerKey, randomCode } from "./keys.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -25,18 +25,17 @@ if (!process.env.DATABASE_URL || !values.name?.trim() || !isGoogle || !(count >=
   process.exit(1);
 }
 
-// No 0, o, 1, l or i, so a code can be read out over the phone.
-const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
-const newCode = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 const name = values.name.trim();
-const codes = Array.from({ length: count }, newCode);
-const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "shop"}-${newCode().slice(0, 4)}`;
+const codes = Array.from({ length: count }, () => randomCode(8));
+const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "shop"}-${randomCode(4)}`;
+
+const { key, hash } = newOwnerKey();
 
 const sql = neon(process.env.DATABASE_URL);
 await sql`
   WITH shop AS (
-    INSERT INTO workspaces (name, slug, google_review_url, owner_phone)
-    VALUES (${name}, ${slug}, ${google.href}, ${values.phone ?? null})
+    INSERT INTO workspaces (name, slug, google_review_url, owner_phone, owner_key_hash)
+    VALUES (${name}, ${slug}, ${google.href}, ${values.phone ?? null}, ${hash})
     RETURNING id
   )
   INSERT INTO stands (workspace_id, code, label)
@@ -45,3 +44,5 @@ await sql`
 
 console.log(`Added ${name}. Write one link to each stand or card:`);
 for (const code of codes) console.log(`  ${values.site}/r/${code}`);
+console.log("Private messages link. Send it only to the owner:");
+console.log(`  ${values.site}/owner/${key}`);

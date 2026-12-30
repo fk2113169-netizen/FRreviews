@@ -8,8 +8,9 @@ export function sanitizeText(input: unknown): string {
     return "";
   }
 
-  // 1. Strip HTML tags: <tag>...</tag> and self-closing tags
-  let cleaned = input.replace(/<\/?[^>]+(>|$)/g, "");
+  // 1. Strip complete HTML tags only, so "<3" and "waited < 5 min" survive.
+  //    Pages show this as text, never as HTML.
+  let cleaned = input.replace(/<\/?[a-z!][^>]*>/gi, "");
 
   // 2. Strip potential JavaScript pseudo-protocols
   cleaned = cleaned.replace(/javascript:/gi, "");
