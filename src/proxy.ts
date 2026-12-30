@@ -67,7 +67,10 @@ function protectPage(request: NextRequest) {
 }
 
 export function proxy(request: NextRequest) {
-  return request.nextUrl.pathname.startsWith("/api/") ? guardApi(request) : protectPage(request);
+  if (request.nextUrl.pathname.startsWith("/api/")) return guardApi(request);
+  // Pages are only ever read. Every change goes through /api.
+  if (request.method !== "GET" && request.method !== "HEAD") return refuse("Method not allowed", 405);
+  return protectPage(request);
 }
 
 export const config = {
