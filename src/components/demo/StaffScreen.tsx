@@ -14,7 +14,7 @@ import {
   useDemo,
 } from "./loyalty";
 import { PinPad } from "./PinPad";
-import { Stamps } from "./Stamps";
+import { Stamps } from "@/components/loyalty/Stamps";
 
 const big =
   "min-h-16 w-full cursor-pointer rounded-xl px-5 text-xl font-extrabold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink";
@@ -44,7 +44,7 @@ export function StaffScreen() {
       <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em]">{CUSTOMER}’s card</h1>
       <p className="mb-5 text-ink-soft">Staff see this after scanning the customer’s code.</p>
       <div className="rounded-[22px] bg-brand p-6 text-white">
-        <Stamps count={stamps} />
+        <Stamps count={stamps} total={STAMPS_NEEDED} />
         <p aria-live="polite" className="mt-5 text-xl font-bold">
           {full ? `Card full: give a ${REWARD.toLowerCase()}` : `${stamps} of ${STAMPS_NEEDED} stamps`}
         </p>

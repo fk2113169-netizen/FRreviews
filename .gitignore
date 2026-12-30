@@ -45,3 +45,6 @@ next-env.d.ts
 .data/
 
 .vercel
+
+# shop links and passwords made by the setup commands
+/private/

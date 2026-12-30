@@ -1,8 +1,8 @@
-// Makes a new secret messages link for a shop. The shop's old link stops working.
+// Makes a new owner link and password for a shop. The old ones stop working.
 // npm run shop:link -- --name "Chai Corner"
 import { parseArgs } from "node:util";
 import { neon } from "@neondatabase/serverless";
-import { newOwnerKey } from "./keys.mjs";
+import { newOwnerKey, newPassword, saveDetails } from "./keys.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -26,6 +26,17 @@ if (shops.length !== 1) {
 }
 
 const { key, hash } = newOwnerKey();
-await sql`UPDATE workspaces SET owner_key_hash = ${hash} WHERE id = ${shops[0].id}`;
-console.log(`Private messages link for ${shops[0].name}. Send it only to the owner:`);
-console.log(`  ${values.site}/owner/${key}`);
+const login = newPassword();
+await sql.transaction([
+  sql`UPDATE workspaces
+    SET owner_key_hash = ${hash}, owner_password_hash = ${login.hash}, owner_tries = 0, owner_locked_until = NULL
+    WHERE id = ${shops[0].id}`,
+  sql`DELETE FROM sessions WHERE workspace_id = ${shops[0].id} AND staff_id IS NULL`,
+]);
+const file = saveDetails(shops[0].slug, [
+  "",
+  `New owner access, ${new Date().toISOString().slice(0, 10)}. The old link and password stopped working.`,
+  "Owner link:     " + `${values.site}/owner/${key}`,
+  "Owner password: " + login.password,
+]);
+console.log(`New owner link and password for ${shops[0].name} are in ${file}`);

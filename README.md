@@ -19,8 +19,10 @@
 
 - **Homepage** (`/`): explains the product, shows the kits and the monthly plan, and writes the customer's order as a WhatsApp message.
 - **Tap page** (`/r/[code]`): opens when someone taps a stand. Everyone gets the same two choices, review on Google or message the owner, whatever they thought of their visit. Unknown codes show a "not set up yet" page. Try [the demo](https://frreviews.vercel.app/r/demo).
-- **Owner messages** (`/owner/[key]`): each shop reads its private messages through its own secret link, and replies on WhatsApp.
-- **Loyalty demo** (`/demo/loyalty`): a sample stamp card for sales visits. Not a live product.
+- **Stamp card** (`/card/[code]`): opens only from a shop's own stamp card stand. Stamps are for purchases and are kept apart from reviews.
+- **Staff window** (`/staff`): opened with the shop's staff link, then each person's 4-number PIN. Staff scan a card and add stamps.
+- **Owner portal** (`/owner`): opened with the owner's link and password. Owners manage staff, see stamps per person per day, and read private messages.
+- **Loyalty demo** (`/demo/loyalty`): the same idea with sample data, for sales visits.
 - **Reply page** (`/replies`): a private, password-protected page that drafts replies to Google reviews in English, Urdu or Roman Urdu. A person checks every reply, and nothing is posted to Google automatically.
 
 ## Run it
@@ -57,7 +59,16 @@ npm run db:migrate
 npm run shop:add -- --name "Shop name" --google "https://g.page/r/.../review" --phone 03001234567 --stands 2
 ```
 
-The second command adds a shop and prints the link to write onto each stand, and the owner's private messages link. If that link is lost or shared, `npm run shop:link -- --name "Shop name"` replaces it. Both use the test database in `.env.development.local`. Put `live:` in front, as in `npm run live:shop:add`, to use the live database in `.env.live.local`.
+The second command adds a shop. Then, if needed:
+
+```bash
+npm run shop:loyalty -- --name "Shop name" --reward "Free chai" --stamps 10 --stands 1
+npm run shop:link -- --name "Shop name"
+```
+
+`shop:loyalty` turns on stamp cards. `shop:link` replaces an owner's link and password. Links and passwords are written to the `private` folder, which Git ignores.
+
+All of these use the test database in `.env.development.local`. Put `live:` in front, as in `npm run live:shop:add`, to use the live database in `.env.live.local`.
 
 ## Checks
 

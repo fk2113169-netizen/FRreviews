@@ -2,7 +2,7 @@
 // npm run shop:add -- --name "Chai Corner" --google "https://g.page/r/.../review" --phone 03001234567 --stands 2
 import { parseArgs } from "node:util";
 import { neon } from "@neondatabase/serverless";
-import { newOwnerKey, randomCode } from "./keys.mjs";
+import { newOwnerKey, newPassword, randomCode, saveDetails } from "./keys.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -30,19 +30,26 @@ const codes = Array.from({ length: count }, () => randomCode(8));
 const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "shop"}-${randomCode(4)}`;
 
 const { key, hash } = newOwnerKey();
+const login = newPassword();
 
 const sql = neon(process.env.DATABASE_URL);
 await sql`
   WITH shop AS (
-    INSERT INTO workspaces (name, slug, google_review_url, owner_phone, owner_key_hash)
-    VALUES (${name}, ${slug}, ${google.href}, ${values.phone ?? null}, ${hash})
+    INSERT INTO workspaces (name, slug, google_review_url, owner_phone, owner_key_hash, owner_password_hash)
+    VALUES (${name}, ${slug}, ${google.href}, ${values.phone ?? null}, ${hash}, ${login.hash})
     RETURNING id
   )
   INSERT INTO stands (workspace_id, code, label)
   SELECT shop.id, item.code, 'Stand ' || item.n
   FROM shop, unnest(${codes}::text[]) WITH ORDINALITY AS item(code, n)`;
 
-console.log(`Added ${name}. Write one link to each stand or card:`);
-for (const code of codes) console.log(`  ${values.site}/r/${code}`);
-console.log("Private messages link. Send it only to the owner:");
-console.log(`  ${values.site}/owner/${key}`);
+const file = saveDetails(slug, [
+  `${name}, added ${new Date().toISOString().slice(0, 10)}`,
+  "",
+  "Review stands:",
+  ...codes.map((code) => `  ${values.site}/r/${code}`),
+  "",
+  "Owner link:     " + `${values.site}/owner/${key}`,
+  "Owner password: " + login.password,
+]);
+console.log(`Added ${name}. Its links and the owner's password are in ${file}`);

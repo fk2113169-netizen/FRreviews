@@ -1,5 +1,3 @@
-import { STAMPS_NEEDED } from "./loyalty";
-
 function Cup({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
@@ -9,15 +7,15 @@ function Cup({ className }: { className: string }) {
   );
 }
 
-/** Ten spaces on the brand blue card. Filled ones are yellow. */
-export function Stamps({ count }: { count: number }) {
+/** Spaces on the brand blue card. Filled ones are yellow. */
+export function Stamps({ count, total }: { count: number; total: number }) {
   return (
     <div
       role="img"
-      aria-label={`${count} of ${STAMPS_NEEDED} stamps collected`}
+      aria-label={`${count} of ${total} stamps collected`}
       className="grid grid-cols-5 gap-2.5"
     >
-      {Array.from({ length: STAMPS_NEEDED }, (_, i) => (
+      {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
           className={`flex aspect-square items-center justify-center rounded-full border-2 transition-[background-color,transform] duration-300 motion-reduce:transition-none ${

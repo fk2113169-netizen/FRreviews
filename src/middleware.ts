@@ -15,7 +15,8 @@ export function middleware(request: NextRequest) {
       pathname.startsWith("/api/replies") ||
       pathname.startsWith("/api/v1/request");
 
-    const limit = isSensitive ? 15 : 120;
+    // Stamp cards check for updates, and a cafe's customers often share one connection.
+    const limit = isSensitive ? 15 : pathname === "/api/card" ? 1200 : 120;
     const windowMs = 60 * 1000; // 1 minute
 
     const rateResult = checkRateLimit(`${ip}:${pathname}`, limit, windowMs);

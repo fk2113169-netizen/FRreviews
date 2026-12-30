@@ -24,12 +24,11 @@ const button =
   "flex min-h-12 cursor-pointer items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink disabled:opacity-60";
 
 interface MessageListProps {
-  ownerKey: string;
   shopName: string;
   messages: OwnerMessage[];
 }
 
-export function MessageList({ ownerKey, shopName, messages }: MessageListProps) {
+export function MessageList({ shopName, messages }: MessageListProps) {
   const router = useRouter();
   const [showDone, setShowDone] = useState(false);
   const [savingId, setSavingId] = useState("");
@@ -52,10 +51,10 @@ export function MessageList({ ownerKey, shopName, messages }: MessageListProps) 
     setSavingId(message.id);
     setFailedId("");
     try {
-      const res = await fetch("/api/owner/messages", {
+      const res = await fetch("/api/owner", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: ownerKey, id: message.id, done: !message.done }),
+        body: JSON.stringify({ action: "message", id: message.id, done: !message.done }),
       });
       if (!res.ok) throw new Error();
       startRefresh(() => router.refresh());
@@ -67,8 +66,7 @@ export function MessageList({ ownerKey, shopName, messages }: MessageListProps) 
 
   return (
     <>
-      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em]">{shopName}</h1>
-      <p className="mb-5 text-ink-soft">Private messages from your customers</p>
+      <h1 className="mb-4 text-[32px] font-extrabold leading-tight tracking-[-0.02em]">Messages</h1>
 
       <div className="mb-3 grid grid-cols-2 rounded-xl bg-mist p-1">
         {[false, true].map((done) => (
@@ -149,10 +147,6 @@ export function MessageList({ ownerKey, shopName, messages }: MessageListProps) 
           })}
         </ul>
       )}
-
-      <p className="mt-8 text-[15px] text-ink-soft">
-        Keep this link private. Anyone who has it can read these messages.
-      </p>
     </>
   );
 }

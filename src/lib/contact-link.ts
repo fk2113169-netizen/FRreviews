@@ -1,7 +1,7 @@
 import { whatsAppUrl } from "@/lib/whatsapp-order";
 
 /** Digits with a country code, or undefined when it isn't clearly a phone number. */
-function internationalNumber(contact: string): string | undefined {
+export function internationalNumber(contact: string): string | undefined {
   const text = contact.trim();
   if (!/^[+\d][\d\s().-]*$/.test(text)) return undefined;
   const digits = text.replace(/\D/g, "");

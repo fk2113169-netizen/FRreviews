@@ -16,6 +16,7 @@ export interface StandCode {
   workspace_id: string;
   code: string;
   label: string;
+  kind: "review" | "loyalty";
 }
 
 /** A personal link sent to one customer. */

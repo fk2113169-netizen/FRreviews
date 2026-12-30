@@ -12,12 +12,15 @@
     "live:db:migrate": "node --env-file=.env.live.local scripts/migrate.mjs",
     "live:shop:add": "node --env-file=.env.live.local scripts/add-shop.mjs",
     "shop:link": "node --env-file-if-exists=.env.development.local scripts/owner-link.mjs",
-    "live:shop:link": "node --env-file=.env.live.local scripts/owner-link.mjs"
+    "live:shop:link": "node --env-file=.env.live.local scripts/owner-link.mjs",
+    "shop:loyalty": "node --env-file-if-exists=.env.development.local scripts/loyalty-on.mjs",
+    "live:shop:loyalty": "node --env-file=.env.live.local scripts/loyalty-on.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
     "clsx": "^2.1.1",
     "framer-motion": "^14.6.0",
+    "jsqr": "1.4.0",
     "lucide-react": "^1.61.0",
     "next": "16.5.3",
     "qrcode": "^1.5.4",
