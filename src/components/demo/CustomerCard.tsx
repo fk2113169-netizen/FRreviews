@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CAFE, CUSTOMER, REWARD, STAMPS_NEEDED, useCard } from "./loyalty";
+import { CAFE, CUSTOMER, REWARD, STAMPS_NEEDED, useDemo } from "./loyalty";
 import { Stamps } from "./Stamps";
 
 export function CustomerCard({ qr }: { qr: ReactNode }) {
-  const { stamps } = useCard();
+  const { stamps } = useDemo();
   const left = STAMPS_NEEDED - stamps;
   const full = left === 0;
 

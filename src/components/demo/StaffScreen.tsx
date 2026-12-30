@@ -1,18 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { addStamp, CUSTOMER, giveReward, REWARD, STAMPS_NEEDED, undo, useCard } from "./loyalty";
+import {
+  addStamp,
+  canUndo,
+  CUSTOMER,
+  giveReward,
+  REWARD,
+  signOut,
+  STAFF,
+  STAMPS_NEEDED,
+  undo,
+  useDemo,
+} from "./loyalty";
+import { PinPad } from "./PinPad";
 import { Stamps } from "./Stamps";
 
 const big =
   "min-h-16 w-full cursor-pointer rounded-xl px-5 text-xl font-extrabold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink";
 
 export function StaffScreen() {
-  const { stamps, last } = useCard();
+  const demo = useDemo();
+  if (!demo.staff) return <PinPad />;
+
+  const { stamps, history } = demo;
+  const latest = history[0];
   const full = stamps === STAMPS_NEEDED;
 
   return (
     <>
+      <div className="mb-3 flex items-center justify-between gap-4 rounded-xl bg-mist pl-4 pr-2">
+        <p>
+          Signed in as <strong>{STAFF[demo.staff].name}</strong>
+        </p>
+        <button
+          type="button"
+          onClick={signOut}
+          className="min-h-11 cursor-pointer px-2 font-bold text-brand underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-ink"
+        >
+          Lock
+        </button>
+      </div>
       <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em]">{CUSTOMER}’s card</h1>
       <p className="mb-5 text-ink-soft">Staff see this after scanning the customer’s code.</p>
       <div className="rounded-[22px] bg-brand p-6 text-white">
@@ -34,9 +62,11 @@ export function StaffScreen() {
         )}
         <div className="flex min-h-11 items-center justify-between gap-4">
           <p className="text-ink-soft">
-            {last === "reward" ? "Reward given. New card started." : "One stamp for each purchase."}
+            {latest?.action === "reward" && !latest.undone
+              ? "Reward given. New card started."
+              : "One stamp for each purchase."}
           </p>
-          {last && (
+          {canUndo(demo) && (
             <button
               type="button"
               onClick={undo}
