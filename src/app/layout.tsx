@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Rethink_Sans } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 const rethink = Rethink_Sans({
@@ -21,11 +22,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Pages are made per request, so each gets its own script nonce.
+  await connection();
+
   return (
     <html
       lang="en"

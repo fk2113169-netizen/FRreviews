@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createReviewRequest, getWorkspace, logWebhook } from "@/lib/store";
 import { hasApiKey } from "@/lib/security/api-key";
+import { siteOrigin } from "@/lib/origin";
+import { randomCode } from "@/lib/secrets";
 
 export async function POST(
   req: NextRequest,
@@ -16,7 +18,7 @@ export async function POST(
 
     if (!workspace) {
       return NextResponse.json(
-        { error: `Workspace not found: ${workspace_id}` },
+        { error: "Workspace not found" },
         { status: 404 }
       );
     }
@@ -81,13 +83,9 @@ export async function POST(
     const logId = await logWebhook({ workspaceId: workspace.id, source, eventType, payload });
 
     // Auto-dispatch review request
-    const slugName = customerName
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 6);
-    const shortCode = `${slugName || "order"}${Math.floor(1000 + Math.random() * 9000)}`;
+    const shortCode = randomCode(10);
 
-    const origin = req.nextUrl.origin;
+    const origin = await siteOrigin();
     const smartShieldUrl = `${origin}/r/${shortCode}`;
 
     const reviewRequest = await createReviewRequest({
@@ -116,12 +114,7 @@ export async function POST(
       webhookLogId: logId,
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: "Failed to ingest webhook",
-        message: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500 }
-    );
+    console.error("Webhook failed:", error);
+    return NextResponse.json({ error: "Failed to ingest webhook" }, { status: 500 });
   }
 }

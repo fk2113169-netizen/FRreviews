@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
-import { hashKey, isPassword, randomCode } from "@/lib/secrets";
+import { hashKey, isPassword, isPin, randomCode } from "@/lib/secrets";
 
 // Two locks for each private window. The secret link marks the device as
 // belonging to one shop. The PIN or password then says who is using it.
@@ -21,11 +21,14 @@ export interface StaffSession {
   staff: { id: string; name: string };
 }
 
+// Browsers only accept __Host- cookies over HTTPS, from this exact site.
+export const COOKIE_PREFIX = process.env.NODE_ENV === "production" ? "__Host-" : "";
+
 export const COOKIES = {
-  staffLink: "fr_staff_link",
-  staff: "fr_staff",
-  ownerLink: "fr_owner_link",
-  owner: "fr_owner",
+  staffLink: `${COOKIE_PREFIX}fr_staff_link`,
+  staff: `${COOKIE_PREFIX}fr_staff`,
+  ownerLink: `${COOKIE_PREFIX}fr_owner_link`,
+  owner: `${COOKIE_PREFIX}fr_owner`,
 } as const;
 
 const DAY = 60 * 60 * 24;
@@ -83,12 +86,12 @@ export async function currentStaff(): Promise<StaffSession | undefined> {
   const shop = await deviceShop("staff");
   const token = shop && (await readKey(COOKIES.staff));
   if (!token) return undefined;
-  // Each use keeps the window open for another 30 minutes, then the PIN is needed.
+  // Each use keeps the window open for another 30 minutes, up to 12 hours in all.
   const [staff] = await db()`
     UPDATE sessions s SET expires_at = now() + interval '30 minutes'
     FROM staff p
     WHERE s.token_hash = ${token} AND s.workspace_id = ${shop.id} AND s.expires_at > now()
-      AND p.id = s.staff_id AND p.active
+      AND s.created_at > now() - interval '12 hours' AND p.id = s.staff_id AND p.active
     RETURNING p.id, p.name`;
   return staff ? { shop, staff: staff as { id: string; name: string } } : undefined;
 }
@@ -114,7 +117,7 @@ export async function signInStaff(staffId: string, pin: string): Promise<SignInR
     WHERE id = ${staffId} AND workspace_id = ${shop.id} AND active AND tries < ${MAX_PIN_TRIES}
     RETURNING id, name, pin_hash, tries`;
   if (!staff) return { ok: false, error: "This name is locked. Only the owner can unlock it." };
-  if (!(await isPassword(pin, staff.pin_hash))) {
+  if (!(await isPin(pin, staff.pin_hash))) {
     const left = MAX_PIN_TRIES - staff.tries;
     return {
       ok: false,
@@ -165,5 +168,5 @@ export async function signOut(kind: "staff" | "owner") {
   const name = COOKIES[kind];
   const token = await readKey(name);
   if (token) await db()`DELETE FROM sessions WHERE token_hash = ${token}`;
-  (await cookies()).delete(name);
+  await setCookie(name, "", 0);
 }

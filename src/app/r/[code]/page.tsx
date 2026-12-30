@@ -34,7 +34,6 @@ export default async function TapPage(props: PageProps) {
       <ReviewChoice
         businessName={stand.businessName}
         customerName={stand.request?.customer_name ?? ""}
-        customerContact={stand.request?.customer_contact ?? ""}
         shortCode={code}
         googleReviewUrl={stand.googleReviewUrl}
       />

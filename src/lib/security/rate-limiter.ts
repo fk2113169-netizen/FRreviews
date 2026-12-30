@@ -82,16 +82,9 @@ export function checkRateLimit(
 }
 
 /**
- * Extracts client IP safely from standard headers
+ * The visitor's address as Vercel saw it. Vercel overwrites this header, so it
+ * can't be forged there. Other forwarding headers are ignored because they can.
  */
 export function getClientIp(req: Request): string {
-  const xForwardedFor = req.headers.get("x-forwarded-for");
-  if (xForwardedFor) {
-    const first = xForwardedFor.split(",")[0].trim();
-    if (first) return first;
-  }
-  const xRealIp = req.headers.get("x-real-ip");
-  if (xRealIp) return xRealIp.trim();
-
-  return "127.0.0.1";
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
 }

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { savePrivateMessage } from "@/lib/store";
 import { findStand } from "@/lib/stand";
 import { privateFeedbackSchema } from "@/lib/validations/schemas";
+import { getClientIp } from "@/lib/security/rate-limiter";
+import { withinLimit } from "@/lib/security/shared-limit";
 import { sanitizeObject } from "@/lib/security/sanitizer";
 
 export async function POST(req: NextRequest) {
@@ -22,6 +24,17 @@ export async function POST(req: NextRequest) {
     // The public demo belongs to no business, so there is nowhere to save it.
     if (!stand.workspace) {
       return NextResponse.json({ success: true, demo: true });
+    }
+
+    // Per visitor, and per shop in case many addresses are used.
+    const allowed =
+      (await withinLimit(`message:${getClientIp(req)}`, 10, 10)) &&
+      (await withinLimit(`messages:${stand.workspace.id}`, 100, 60));
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Too many messages right now. Please try again later." },
+        { status: 429 }
+      );
     }
 
     // Throws if it can't be saved, so the customer is never told "sent" wrongly.

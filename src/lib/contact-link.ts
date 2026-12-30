@@ -16,7 +16,7 @@ export function replyLink(contact: string, text: string): { label: string; href:
   const number = internationalNumber(contact);
   if (number) return { label: "Reply on WhatsApp", href: whatsAppUrl(text, number) };
   const email = contact.trim();
-  if (/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(email)) {
+  if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(email)) {
     return { label: "Reply by email", href: `mailto:${email}?body=${encodeURIComponent(text)}` };
   }
   return undefined;

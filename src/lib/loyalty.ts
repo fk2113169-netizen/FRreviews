@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { db, setCookie, type Shop, type StaffSession } from "@/lib/access";
+import { COOKIE_PREFIX, db, setCookie, type Shop, type StaffSession } from "@/lib/access";
 import { makeQr, type Qr } from "@/lib/qr";
 import { hashKey, randomCode } from "@/lib/secrets";
 
@@ -26,7 +26,7 @@ export async function findCardShop(code: string): Promise<Shop | undefined> {
   return shop as Shop | undefined;
 }
 
-const cardCookie = (shopId: string) => `fr_card_${shopId.slice(0, 8)}`;
+const cardCookie = (shopId: string) => `${COOKIE_PREFIX}fr_card_${shopId.slice(0, 8)}`;
 
 async function rememberCard(shopId: string, key: string) {
   await setCookie(cardCookie(shopId), key, 400);

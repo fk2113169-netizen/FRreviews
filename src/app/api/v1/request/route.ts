@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createReviewRequest, getWorkspace } from "@/lib/store";
 import { hasApiKey } from "@/lib/security/api-key";
+import { siteOrigin } from "@/lib/origin";
+import { randomCode } from "@/lib/secrets";
 
 const DispatchSchema = z.object({
   workspaceId: z.string().min(1, "Workspace ID is required"),
@@ -28,12 +30,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Generate clean short code
-    const slugName = validated.customerName
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 6);
-    const shortCode = `${slugName || "guest"}${Math.floor(1000 + Math.random() * 9000)}`;
+    // Random, because the page it opens greets the customer by name.
+    const shortCode = randomCode(10);
 
     const newRequest = await createReviewRequest({
       workspaceId: workspace.id,
@@ -44,7 +42,7 @@ export async function POST(req: NextRequest) {
       metadata: validated.metadata,
     });
 
-    const origin = req.nextUrl.origin;
+    const origin = await siteOrigin();
     const smartShieldUrl = `${origin}/r/${shortCode}`;
 
     return NextResponse.json({

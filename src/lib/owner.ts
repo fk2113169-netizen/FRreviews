@@ -1,6 +1,6 @@
 import "server-only";
 import { db, MAX_PIN_TRIES, type Shop } from "@/lib/access";
-import { hashKey, hashPassword, randomCode } from "@/lib/secrets";
+import { hashKey, hashPin, randomCode } from "@/lib/secrets";
 
 export interface OwnerMessage {
   id: string;
@@ -178,7 +178,7 @@ export async function addStaff(shop: Shop, name: string, pin: string): Promise<s
   if (isEasyPin(pin)) return EASY;
   const rows = await db()`
     INSERT INTO staff (workspace_id, name, pin_hash)
-    SELECT ${shop.id}, ${name}, ${await hashPassword(pin)}
+    SELECT ${shop.id}, ${name}, ${await hashPin(pin)}
     WHERE (SELECT count(*) FROM staff WHERE workspace_id = ${shop.id} AND active) < 50
     ON CONFLICT (workspace_id, lower(name)) WHERE active DO NOTHING
     RETURNING id`;
@@ -198,7 +198,7 @@ export async function removeStaff(shop: Shop, id: string): Promise<boolean> {
 export async function setPin(shop: Shop, id: string, pin: string): Promise<string | undefined> {
   if (isEasyPin(pin)) return EASY;
   const [rows] = await db().transaction([
-    db()`UPDATE staff SET pin_hash = ${await hashPassword(pin)}, tries = 0
+    db()`UPDATE staff SET pin_hash = ${await hashPin(pin)}, tries = 0
       WHERE id = ${id} AND workspace_id = ${shop.id} AND active RETURNING id`,
     db()`DELETE FROM sessions WHERE staff_id = ${id} AND workspace_id = ${shop.id}`,
   ]);

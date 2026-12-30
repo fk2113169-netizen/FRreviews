@@ -19,7 +19,7 @@ export function newPassword() {
   const salt = randomCode(16);
   return {
     password: plain.match(/.{4}/g).join("-"),
-    hash: `${salt}:${scryptSync(plain, salt, 32).toString("hex")}`,
+    hash: `v2:${salt}:${scryptSync(plain, salt, 32, { N: 16384, r: 8, p: 5 }).toString("hex")}`,
   };
 }
 

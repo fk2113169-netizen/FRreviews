@@ -7,7 +7,6 @@ import { sanitizeText } from "@/lib/security/sanitizer";
 interface ReviewChoiceProps {
   businessName: string;
   customerName: string;
-  customerContact: string;
   shortCode: string;
   googleReviewUrl: string;
 }
@@ -31,13 +30,12 @@ const field =
 export function ReviewChoice({
   businessName,
   customerName,
-  customerContact,
   shortCode,
   googleReviewUrl,
 }: ReviewChoiceProps) {
   const [stage, setStage] = useState<"choose" | "write" | "sent">("choose");
   const [name, setName] = useState(customerName);
-  const [contact, setContact] = useState(customerContact);
+  const [contact, setContact] = useState("");
   const [visit, setVisit] = useState(3);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);

@@ -1,7 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 
-export const SESSION_COOKIE = "replies_session";
+export const SESSION_COOKIE =
+  process.env.NODE_ENV === "production" ? "__Host-replies_session" : "replies_session";
 export const SESSION_SECONDS = 60 * 60 * 24 * 14;
 const MIN_PASSWORD_LENGTH = 12;
 

@@ -15,7 +15,7 @@ export function CounterScene({ tapped }: { tapped: boolean }) {
 <g fill="#0d1b3d"><path fillRule="evenodd" d="M90 428h22v22h-22zM95 433h12v12h-12z" /><path fillRule="evenodd" d="M128 428h22v22h-22zM133 433h12v12h-12z" /><path fillRule="evenodd" d="M90 466h22v22h-22zM95 471h12v12h-12z" /><path d="M116 430h6v8h-6zM118 444h8v6h-8zM116 456h10v6h-10zM130 456h6v10h-6zM142 456h8v6h-8zM118 470h6v8h-6zM130 472h10v6h-10zM144 468h6v10h-6zM120 482h12v6h-12zM138 482h12v6h-12zM92 455h8v6h-8z" /></g>
 <text x="168" y="454" fontSize="17" fontWeight="600" fill="#43507a">Or scan with</text>
 <text x="168" y="476" fontSize="17" fontWeight="600" fill="#43507a">your camera</text>
-<g className="transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: tapped ? "translate(-26px, 0px)" : "translate(22px, -40px)" }}>
+<g className={`transition-transform duration-500 ease-out motion-reduce:transition-none ${tapped ? "-translate-x-[26px]" : "translate-x-[22px] -translate-y-[40px]"}`}>
 <rect x="352" y="70" width="218" height="430" rx="34" fill="#0a1530" />
 <rect x="362" y="80" width="198" height="410" rx="25" fill={tapped ? "#ffffff" : "#3f6fe8"} />
 <rect x="433" y="90" width="56" height="13" rx="7" fill="#0a1530" />

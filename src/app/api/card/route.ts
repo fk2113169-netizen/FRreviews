@@ -3,7 +3,8 @@ import { z } from "zod";
 import { internationalNumber } from "@/lib/contact-link";
 import { findCardShop, getCard, joinShop } from "@/lib/loyalty";
 import { siteOrigin } from "@/lib/origin";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limiter";
+import { getClientIp } from "@/lib/security/rate-limiter";
+import { withinLimit } from "@/lib/security/shared-limit";
 
 const code = z.string().min(1).max(50);
 const schema = z.discriminatedUnion("action", [
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
       if (!phone) {
         return NextResponse.json({ error: "Enter your mobile number, such as 0300 1234567." }, { status: 400 });
       }
-      if (!checkRateLimit(`join:${getClientIp(req)}`, 30, 10 * 60_000).success) {
+      if (!(await withinLimit(`join:${shop.id}:${getClientIp(req)}`, 20, 10))) {
         return NextResponse.json({ error: "Too many new cards at once. Try again in a few minutes." }, { status: 429 });
       }
       if (!(await joinShop(shop, input.name, phone))) {
