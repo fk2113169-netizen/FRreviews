@@ -1,343 +1,109 @@
-import { isSupabaseConfigured, supabase } from "./supabase";
-import { fallbackStore } from "./db/fallback-store";
-import {
-  Workspace,
-  Campaign,
-  ReviewRequest,
-  Review,
-  PrivateFeedback,
-  WebhookLog,
-  DashboardStats,
-} from "@/types";
+import "server-only";
+import { sql } from "@/lib/db";
+import type { ChannelType, ReviewRequest, StandCode, Workspace } from "@/types";
 
-export const store = {
-  isUsingFallback(): boolean {
-    return !isSupabaseConfigured;
-  },
+// Every function throws when the database can't answer. Callers must show an
+// error then, and never act as if something was found or saved.
 
-  async getWorkspaces(): Promise<Workspace[]> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getWorkspaces();
-    }
-    const { data, error } = await supabase.from("workspaces").select("*");
-    if (error || !data || data.length === 0) {
-      return fallbackStore.getWorkspaces();
-    }
-    return data as Workspace[];
-  },
+function db() {
+  if (!sql) throw new Error("DATABASE_URL is not set");
+  return sql;
+}
 
-  async getWorkspaceById(id: string): Promise<Workspace | undefined> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getWorkspaceById(id);
-    }
-    const { data, error } = await supabase
-      .from("workspaces")
-      .select("*")
-      .or(`id.eq.${id},slug.eq.${id}`)
-      .maybeSingle();
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-    // Never fall back to sample data here: it would show the wrong business.
-    if (error) console.error("Workspace lookup failed:", error.message);
-    return (data as Workspace | null) ?? undefined;
-  },
+/** Looks a code up as a permanent stand first, then as a personal link. */
+export async function findByCode(
+  code: string
+): Promise<{ workspace: Workspace; stand?: StandCode; request?: ReviewRequest } | undefined> {
+  const [row] = await db()`
+    SELECT to_jsonb(w) AS workspace, to_jsonb(s) AS stand, NULL::jsonb AS request
+    FROM stands s JOIN workspaces w ON w.id = s.workspace_id
+    WHERE s.code = ${code.toLowerCase()} AND s.active
+    UNION ALL
+    SELECT to_jsonb(w), NULL::jsonb, to_jsonb(r)
+    FROM review_requests r JOIN workspaces w ON w.id = r.workspace_id
+    WHERE r.short_code = ${code.toLowerCase()}
+    LIMIT 1`;
+  if (!row) return undefined;
+  return {
+    workspace: row.workspace,
+    stand: row.stand ?? undefined,
+    request: row.request ?? undefined,
+  };
+}
 
-  async updateWorkspace(
-    id: string,
-    updates: Partial<Workspace>
-  ): Promise<Workspace> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.updateWorkspace(id, updates);
-    }
-    const { data, error } = await supabase
-      .from("workspaces")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.updateWorkspace(id, updates);
-    }
-    return data as Workspace;
-  },
+export async function getWorkspace(idOrSlug: string): Promise<Workspace | undefined> {
+  const [row] = UUID.test(idOrSlug)
+    ? await db()`SELECT * FROM workspaces WHERE id = ${idOrSlug}`
+    : await db()`SELECT * FROM workspaces WHERE slug = ${idOrSlug}`;
+  return row as Workspace | undefined;
+}
 
-  async getStats(workspaceId: string): Promise<DashboardStats> {
-    return fallbackStore.getStats(workspaceId);
-  },
+/** Counts a tap through to Google. */
+export async function recordGoogleTap(found: { stand?: StandCode; request?: ReviewRequest }) {
+  if (found.stand) {
+    await db()`UPDATE stands SET google_taps = google_taps + 1 WHERE id = ${found.stand.id}`;
+  } else if (found.request) {
+    await db()`
+      UPDATE review_requests
+      SET status = 'REDIRECTED_PUBLIC', clicked_at = COALESCE(clicked_at, now()), completed_at = now()
+      WHERE id = ${found.request.id}`;
+  }
+}
 
-  async getReviews(
-    workspaceId: string,
-    filter?: { rating?: number; status?: string }
-  ): Promise<Review[]> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getReviews(workspaceId, filter);
-    }
-    let query = supabase
-      .from("reviews")
-      .select("*")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false });
+interface NewMessage {
+  workspaceId: string;
+  standId?: string;
+  requestId?: string;
+  customerName: string;
+  customerContact: string;
+  rating: number;
+  message: string;
+}
 
-    if (filter?.rating) query = query.eq("rating", filter.rating);
-    if (filter?.status) query = query.eq("status", filter.status);
+/** Saves the message, and marks the personal link as used, in one step. */
+export async function savePrivateMessage(input: NewMessage): Promise<void> {
+  const q = db();
+  await q.transaction([
+    q`INSERT INTO private_feedback
+        (workspace_id, stand_id, request_id, customer_name, customer_contact, rating, message)
+      VALUES (${input.workspaceId}, ${input.standId ?? null}, ${input.requestId ?? null},
+        ${input.customerName}, ${input.customerContact}, ${input.rating}, ${input.message})`,
+    q`UPDATE review_requests
+      SET status = 'INTERCEPTED_PRIVATE', rating_selected = ${input.rating}, completed_at = now()
+      WHERE id = ${input.requestId ?? null}`,
+  ]);
+}
 
-    const { data, error } = await query;
-    if (error || !data) {
-      return fallbackStore.getReviews(workspaceId, filter);
-    }
-    return data as Review[];
-  },
+interface NewRequest {
+  workspaceId: string;
+  customerName: string;
+  customerContact: string;
+  channel: ChannelType;
+  shortCode: string;
+  metadata?: Record<string, unknown>;
+}
 
-  async getReviewById(id: string): Promise<Review | undefined> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getReviewById(id);
-    }
-    const { data, error } = await supabase
-      .from("reviews")
-      .select("*")
-      .eq("id", id)
-      .single();
-    if (error || !data) {
-      return fallbackStore.getReviewById(id);
-    }
-    return data as Review;
-  },
+export async function createReviewRequest(input: NewRequest): Promise<ReviewRequest> {
+  const [row] = await db()`
+    INSERT INTO review_requests
+      (workspace_id, customer_name, customer_contact, channel, short_code, metadata)
+    VALUES (${input.workspaceId}, ${input.customerName}, ${input.customerContact},
+      ${input.channel}, ${input.shortCode}, ${JSON.stringify(input.metadata ?? {})}::jsonb)
+    RETURNING *`;
+  return row as ReviewRequest;
+}
 
-  async addReview(
-    review: Omit<Review, "id" | "created_at">
-  ): Promise<Review> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.addReview(review);
-    }
-    const { data, error } = await supabase
-      .from("reviews")
-      .insert([review])
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.addReview(review);
-    }
-    return data as Review;
-  },
-
-  async updateReview(id: string, updates: Partial<Review>): Promise<Review> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.updateReview(id, updates);
-    }
-    const { data, error } = await supabase
-      .from("reviews")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.updateReview(id, updates);
-    }
-    return data as Review;
-  },
-
-  async getPrivateFeedback(workspaceId: string): Promise<PrivateFeedback[]> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getPrivateFeedback(workspaceId);
-    }
-    const { data, error } = await supabase
-      .from("private_feedback")
-      .select("*")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false });
-    if (error || !data) {
-      return fallbackStore.getPrivateFeedback(workspaceId);
-    }
-    return data as PrivateFeedback[];
-  },
-
-  async addPrivateFeedback(
-    feedback: Omit<PrivateFeedback, "id" | "created_at">
-  ): Promise<PrivateFeedback> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.addPrivateFeedback(feedback);
-    }
-    const { data, error } = await supabase
-      .from("private_feedback")
-      .insert([feedback])
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.addPrivateFeedback(feedback);
-    }
-    return data as PrivateFeedback;
-  },
-
-  async updatePrivateFeedback(
-    id: string,
-    updates: Partial<PrivateFeedback>
-  ): Promise<PrivateFeedback> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.updatePrivateFeedback(id, updates);
-    }
-    const { data, error } = await supabase
-      .from("private_feedback")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.updatePrivateFeedback(id, updates);
-    }
-    return data as PrivateFeedback;
-  },
-
-  async getCampaigns(workspaceId: string): Promise<Campaign[]> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getCampaigns(workspaceId);
-    }
-    const { data, error } = await supabase
-      .from("campaigns")
-      .select("*")
-      .eq("workspace_id", workspaceId);
-    if (error || !data) {
-      return fallbackStore.getCampaigns(workspaceId);
-    }
-    return data as Campaign[];
-  },
-
-  async createCampaign(
-    campaign: Omit<
-      Campaign,
-      "id" | "created_at" | "updated_at" | "sent_count" | "clicked_count" | "converted_count"
-    >
-  ): Promise<Campaign> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.createCampaign(campaign);
-    }
-    const { data, error } = await supabase
-      .from("campaigns")
-      .insert([campaign])
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.createCampaign(campaign);
-    }
-    return data as Campaign;
-  },
-
-  async updateCampaign(
-    id: string,
-    updates: Partial<Campaign>
-  ): Promise<Campaign> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.updateCampaign(id, updates);
-    }
-    const { data, error } = await supabase
-      .from("campaigns")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.updateCampaign(id, updates);
-    }
-    return data as Campaign;
-  },
-
-  async getReviewRequests(workspaceId: string): Promise<ReviewRequest[]> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getReviewRequests(workspaceId);
-    }
-    const { data, error } = await supabase
-      .from("review_requests")
-      .select("*")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false });
-    if (error || !data) {
-      return fallbackStore.getReviewRequests(workspaceId);
-    }
-    return data as ReviewRequest[];
-  },
-
-  async getReviewRequestByCode(
-    code: string
-  ): Promise<ReviewRequest | undefined> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getReviewRequestByCode(code);
-    }
-    const { data, error } = await supabase
-      .from("review_requests")
-      .select("*")
-      .eq("short_code", code)
-      .maybeSingle();
-    if (error) console.error("Stand code lookup failed:", error.message);
-    return (data as ReviewRequest | null) ?? undefined;
-  },
-
-  async createReviewRequest(
-    req: Omit<ReviewRequest, "id" | "created_at">
-  ): Promise<ReviewRequest> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.createReviewRequest(req);
-    }
-    const { data, error } = await supabase
-      .from("review_requests")
-      .insert([req])
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.createReviewRequest(req);
-    }
-    return data as ReviewRequest;
-  },
-
-  async updateReviewRequest(
-    id: string,
-    updates: Partial<ReviewRequest>
-  ): Promise<ReviewRequest> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.updateReviewRequest(id, updates);
-    }
-    const { data, error } = await supabase
-      .from("review_requests")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.updateReviewRequest(id, updates);
-    }
-    return data as ReviewRequest;
-  },
-
-  async getWebhookLogs(workspaceId: string): Promise<WebhookLog[]> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.getWebhookLogs(workspaceId);
-    }
-    const { data, error } = await supabase
-      .from("webhook_logs")
-      .select("*")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false });
-    if (error || !data) {
-      return fallbackStore.getWebhookLogs(workspaceId);
-    }
-    return data as WebhookLog[];
-  },
-
-  async addWebhookLog(
-    log: Omit<WebhookLog, "id" | "created_at">
-  ): Promise<WebhookLog> {
-    if (!isSupabaseConfigured || !supabase) {
-      return fallbackStore.addWebhookLog(log);
-    }
-    const { data, error } = await supabase
-      .from("webhook_logs")
-      .insert([log])
-      .select()
-      .single();
-    if (error || !data) {
-      return fallbackStore.addWebhookLog(log);
-    }
-    return data as WebhookLog;
-  },
-
-  async resetDemoData(): Promise<void> {
-    return fallbackStore.resetDemoData();
-  },
-};
+export async function logWebhook(input: {
+  workspaceId: string;
+  source: string;
+  eventType: string;
+  payload: unknown;
+}): Promise<string> {
+  const [row] = await db()`
+    INSERT INTO webhook_logs (workspace_id, source, event_type, payload)
+    VALUES (${input.workspaceId}, ${input.source}, ${input.eventType}, ${JSON.stringify(input.payload)}::jsonb)
+    RETURNING id`;
+  return row.id;
+}

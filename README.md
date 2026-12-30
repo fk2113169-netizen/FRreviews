@@ -19,6 +19,7 @@
 
 - **Homepage** (`/`): explains the product, shows the kits and the monthly plan, and writes the customer's order as a WhatsApp message.
 - **Tap page** (`/r/[code]`): opens when someone taps a stand. Everyone gets the same two choices, review on Google or message the owner, whatever they thought of their visit. Unknown codes show a "not set up yet" page. Try [the demo](https://frreviews.vercel.app/r/demo).
+- **Loyalty demo** (`/demo/loyalty`): a sample stamp card for sales visits. Not a live product.
 - **Reply page** (`/replies`): a private, password-protected page that drafts replies to Google reviews in English, Urdu or Roman Urdu. A person checks every reply, and nothing is posted to Google automatically.
 
 ## Run it
@@ -43,9 +44,19 @@ Everything is optional for the homepage. Put these in `.env.local`, or in the Ve
 | `REPLIES_PASSWORD` | Unlocks `/replies`, at least 12 characters |
 | `GEMINI_API_KEY` | Drafting review replies |
 | `GEMINI_MODEL` | Optional, to use a different Gemini model |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Database for shops, stand codes and private messages |
+| `DATABASE_URL` | Neon Postgres database for shops, stand codes and private messages. Server only |
+| `INGEST_API_KEY` | Optional. Lets another system call `/api/v1` |
 
-Without Supabase, the site uses sample data that is not saved in production.
+Without `DATABASE_URL`, only the demo stand works.
+
+## Database
+
+```bash
+npm run db:migrate
+npm run shop:add -- --name "Shop name" --google "https://g.page/r/.../review" --phone 03001234567 --stands 2
+```
+
+The second command adds a shop and prints the link to write onto each stand. Both use `DATABASE_URL` from your terminal, or from `.env.development.local`.
 
 ## Checks
 
@@ -61,4 +72,4 @@ The logo files are in [`public/brand`](public/brand): full logo and symbol, each
 
 ## Built with
 
-Next.js, React, TypeScript, Tailwind CSS, Zod and Supabase. Hosted on Vercel.
+Next.js, React, TypeScript, Tailwind CSS, Zod and Neon Postgres. Hosted on Vercel.

@@ -1,12 +1,15 @@
-import { store } from "@/lib/store";
+import "server-only";
+import { sql } from "@/lib/db";
+import { findByCode } from "@/lib/store";
 import { isAllowedRedirectUrl } from "@/lib/security/redirect-validator";
-import type { ReviewRequest, Workspace } from "@/types";
+import type { ReviewRequest, StandCode, Workspace } from "@/types";
 
 export interface Stand {
   businessName: string;
   googleReviewUrl: string;
-  /** Both missing for the public demo, which belongs to no business. */
+  /** All missing for the public demo, which belongs to no business. */
   workspace?: Workspace;
+  stand?: StandCode;
   request?: ReviewRequest;
 }
 
@@ -16,7 +19,8 @@ const DEMO: Stand = {
 };
 
 function reviewUrl(workspace: Workspace): string | undefined {
-  if (isAllowedRedirectUrl(workspace.google_review_url)) return workspace.google_review_url.trim();
+  const url = workspace.google_review_url?.trim();
+  if (url && isAllowedRedirectUrl(url)) return url;
   if (workspace.google_place_id) {
     return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(workspace.google_place_id)}`;
   }
@@ -24,14 +28,18 @@ function reviewUrl(workspace: Workspace): string | undefined {
 }
 
 /**
- * Finds the business behind a stand code. Returns undefined when the code is
- * unknown or not fully set up; never substitute another business for it.
+ * Finds the business behind a code. Returns undefined when the code is unknown
+ * or not fully set up, and throws when the database can't answer. Never
+ * substitute another business for a missing one.
  */
 export async function findStand(code: string): Promise<Stand | undefined> {
-  if (code === "demo") return DEMO;
-  const request = await store.getReviewRequestByCode(code);
-  const workspace = request && (await store.getWorkspaceById(request.workspace_id));
-  const googleReviewUrl = workspace && reviewUrl(workspace);
+  if (code.toLowerCase() === "demo") return DEMO;
+  if (!sql) {
+    console.error("DATABASE_URL is not set, so stand codes can't be looked up.");
+    return undefined;
+  }
+  const found = await findByCode(code);
+  const googleReviewUrl = found && reviewUrl(found.workspace);
   if (!googleReviewUrl) return undefined;
-  return { businessName: workspace.name, googleReviewUrl, workspace, request };
+  return { businessName: found.workspace.name, googleReviewUrl, ...found };
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { store } from "@/lib/store";
+import { savePrivateMessage } from "@/lib/store";
 import { findStand } from "@/lib/stand";
 import { privateFeedbackSchema } from "@/lib/validations/schemas";
 import { sanitizeObject } from "@/lib/security/sanitizer";
@@ -24,40 +24,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, demo: true });
     }
 
-    if (stand.request) {
-      await store.updateReviewRequest(stand.request.id, {
-        status: "INTERCEPTED_PRIVATE",
-        rating_selected: sanitized.rating,
-        completed_at: new Date().toISOString(),
-      });
-    }
-
-    const sentiment =
-      sanitized.rating === 1
-        ? "NEGATIVE"
-        : sanitized.rating === 2
-        ? "CRITICAL"
-        : "DISAPPOINTED";
-
-    const feedback = await store.addPrivateFeedback({
-      workspace_id: stand.workspace.id,
-      request_id: stand.request?.id,
-      customer_name: sanitized.customerName,
-      customer_contact: sanitized.customerContact,
+    // Throws if it can't be saved, so the customer is never told "sent" wrongly.
+    await savePrivateMessage({
+      workspaceId: stand.workspace.id,
+      standId: stand.stand?.id,
+      requestId: stand.request?.id,
+      customerName: sanitized.customerName,
+      customerContact: sanitized.customerContact,
       rating: sanitized.rating,
-      sentiment,
-      category: sanitized.category,
       message: sanitized.message,
-      resolution_status: "OPEN",
     });
 
-    return NextResponse.json({
-      success: true,
-      message:
-        "Your message has been delivered directly to the executive management team. We will review this with urgency.",
-      feedbackId: feedback.id,
-      resolutionStatus: "OPEN",
-    });
+    return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -65,8 +43,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    console.error("Private message not saved:", error);
     return NextResponse.json(
-      { error: "Failed to submit executive feedback" },
+      { error: "Your message wasn’t sent. Please try again." },
       { status: 500 }
     );
   }

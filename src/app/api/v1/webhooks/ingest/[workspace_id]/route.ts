@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { store } from "@/lib/store";
+import { createReviewRequest, getWorkspace, logWebhook } from "@/lib/store";
+import { hasApiKey } from "@/lib/security/api-key";
 
 export async function POST(
   req: NextRequest,
   context: { params: Promise<{ workspace_id: string }> }
 ) {
   try {
+    if (!hasApiKey(req)) {
+      return NextResponse.json({ error: "Not authorised" }, { status: 401 });
+    }
+
     const { workspace_id } = await context.params;
-    const workspace = await store.getWorkspaceById(workspace_id);
+    const workspace = await getWorkspace(workspace_id);
 
     if (!workspace) {
       return NextResponse.json(
@@ -17,11 +22,6 @@ export async function POST(
     }
 
     const payload = await req.json().catch(() => ({}));
-    const clientIp =
-      req.headers.get("x-forwarded-for")?.split(",")[0] ||
-      req.headers.get("x-real-ip") ||
-      "127.0.0.1";
-
     // Detect Source and Parse Contact details
     let source = "Universal POS / API";
     let customerName = "Valued Customer";
@@ -78,14 +78,7 @@ export async function POST(
     }
 
     // Log the webhook
-    const log = await store.addWebhookLog({
-      workspace_id: workspace.id,
-      source,
-      event_type: eventType,
-      payload: payload as Record<string, unknown>,
-      status: "SUCCESS",
-      ip_address: clientIp,
-    });
+    const logId = await logWebhook({ workspaceId: workspace.id, source, eventType, payload });
 
     // Auto-dispatch review request
     const slugName = customerName
@@ -97,19 +90,13 @@ export async function POST(
     const origin = req.nextUrl.origin;
     const smartShieldUrl = `${origin}/r/${shortCode}`;
 
-    const reviewRequest = await store.createReviewRequest({
-      workspace_id: workspace.id,
-      customer_name: customerName,
-      customer_contact: customerContact,
+    const reviewRequest = await createReviewRequest({
+      workspaceId: workspace.id,
+      customerName,
+      customerContact,
       channel: customerContact.includes("@") ? "EMAIL" : "SMS",
-      short_code: shortCode,
-      status: "SENT",
-      metadata: {
-        ingestedViaWebhook: true,
-        webhookLogId: log.id,
-        source,
-      },
-      sent_at: new Date().toISOString(),
+      shortCode,
+      metadata: { ingestedViaWebhook: true, webhookLogId: logId, source },
     });
 
     return NextResponse.json({
@@ -126,7 +113,7 @@ export async function POST(
         shortCode,
         smartShieldUrl,
       },
-      webhookLogId: log.id,
+      webhookLogId: logId,
     });
   } catch (error) {
     return NextResponse.json(
