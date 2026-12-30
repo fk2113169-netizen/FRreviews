@@ -121,6 +121,7 @@ export function OrderList({ status, orders, counts }: OrderListProps) {
             const next = FORWARD[order.status];
             const back = BACK[order.status];
             const kit = KITS[order.kit];
+            const hello = `Hi ${order.name}, this is the FRreviews team. Thank you for your order ${order.code}: ${describeOrder(order.kit, order.quantity)}, ${rupees(order.total)}${kit.monthly ? " a month" : ""}. Can we confirm your payment and delivery details?`;
             const busy = savingId === order.id || refreshing;
             return (
               <li key={order.id} className="min-w-0 rounded-[22px] border-2 border-line p-5">
@@ -155,16 +156,25 @@ export function OrderList({ status, orders, counts }: OrderListProps) {
                   </p>
                 )}
 
+                <p className="mt-2 font-bold">Contact the customer</p>
                 <div className="flex flex-wrap items-center gap-x-6">
-                  <a href={`tel:+${order.phone}`} className={`${link} text-brand`}>+{order.phone}</a>
                   <a
-                    href={whatsAppUrl(`Hi ${order.name}, this is FRreviews about your order ${order.code}.`, order.phone)}
+                    href={whatsAppUrl(hello, order.phone)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`${link} text-[#0d6b3f]`}
                   >
                     WhatsApp
                   </a>
+                  {order.email && (
+                    <a
+                      href={`mailto:${encodeURIComponent(order.email).replace("%40", "@")}?subject=${encodeURIComponent(`Your FRreviews order ${order.code}`)}&body=${encodeURIComponent(hello)}`}
+                      className={`${link} text-brand`}
+                    >
+                      Email
+                    </a>
+                  )}
+                  <a href={`tel:+${order.phone}`} className={`${link} text-brand`}>Call +{order.phone}</a>
                 </div>
                 {next && (
                   <button type="button" disabled={busy} onClick={() => move(order, next.to)} className="mt-3 min-h-13 w-full cursor-pointer rounded-xl bg-brand px-5 font-bold text-white hover:bg-brand-deep focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink disabled:opacity-60">

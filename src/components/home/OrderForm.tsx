@@ -6,7 +6,7 @@ import { describeOrder, KIT_IDS, KITS, MAX_QUANTITY, orderTotal, rupees, type Ki
 const field =
   "min-h-13 w-full rounded-xl border-2 border-ink bg-white px-3.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-const EMPTY = { name: "", business: "", phone: "", city: "", address: "", mapsLink: "" };
+const EMPTY = { name: "", phone: "", business: "", email: "", city: "", address: "", mapsLink: "" };
 type Details = typeof EMPTY;
 
 interface FieldProps {
@@ -49,7 +49,7 @@ export function OrderForm({ kit, onKit }: { kit: Kit; onKit: (kit: Kit) => void 
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ code: string; phone: string } | null>(null);
+  const [done, setDone] = useState<{ code: string; phone: string; email: string } | null>(null);
   const trap = useRef<HTMLInputElement>(null);
   // Kept until an order is accepted, so trying again can't order twice.
   const requestId = useRef<string | null>(null);
@@ -80,7 +80,7 @@ export function OrderForm({ kit, onKit }: { kit: Kit; onKit: (kit: Kit) => void 
       });
       const answer = await res.json();
       if (res.ok) {
-        setDone({ code: answer.code, phone: details.phone });
+        setDone({ code: answer.code, phone: details.phone.trim(), email: details.email.trim() });
         setDetails(EMPTY);
         setQuantity(1);
         requestId.current = null;
@@ -107,7 +107,14 @@ export function OrderForm({ kit, onKit }: { kit: Kit; onKit: (kit: Kit) => void 
           Your order number is <strong className="whitespace-nowrap">{done.code}</strong>. Keep it in case you need to ask about your order.
         </p>
         <p className="mt-3 text-lg">
-          We’ll contact you on <strong className="whitespace-nowrap">{done.phone}</strong> to confirm payment and delivery.
+          Our team will contact you on WhatsApp at{" "}
+          <strong className="whitespace-nowrap">{done.phone}</strong>
+          {done.email && (
+            <>
+              {" "}or by email at <strong className="wrap-anywhere">{done.email}</strong>
+            </>
+          )}{" "}
+          to confirm your order, payment and delivery. You don’t need to pay anything until then.
         </p>
         <button
           type="button"
@@ -148,10 +155,11 @@ export function OrderForm({ kit, onKit }: { kit: Kit; onKit: (kit: Kit) => void 
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field {...props("name")} label="Your name" autoComplete="name" maxLength={60} />
-          <Field {...props("phone")} label="Mobile number" type="tel" autoComplete="tel" maxLength={25} />
+          <Field {...props("phone")} label="WhatsApp number" type="tel" autoComplete="tel" maxLength={25} />
           <Field {...props("business")} label="Business name" autoComplete="organization" maxLength={80} />
-          <Field {...props("city")} label="City" autoComplete="address-level2" maxLength={60} />
+          <Field {...props("email")} label="Email (optional)" type="email" autoComplete="email" maxLength={100} />
         </div>
+        <Field {...props("city")} label="City" autoComplete="address-level2" maxLength={60} />
         <Field {...props("address")} label="Delivery address" autoComplete="street-address" maxLength={250} />
         {monthly && <Field {...props("mapsLink")} label="Google Maps link" maxLength={300} />}
         <div className="hidden" aria-hidden="true">
@@ -178,7 +186,7 @@ export function OrderForm({ kit, onKit }: { kit: Kit; onKit: (kit: Kit) => void 
           {busy ? "Sending…" : "Place order"}
         </button>
         <p className="text-[15px] text-ink-soft">
-          You don’t pay now. We’ll contact you to confirm payment and delivery. Kits ship the next business day after that.
+          You don’t pay now. Our team will contact you on WhatsApp or email to confirm payment and delivery. Kits ship the next business day after that.
         </p>
       </div>
     </form>

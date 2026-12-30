@@ -22,6 +22,7 @@ const schema = z
       ctx.addIssue({ code: "custom", message: "Enter a mobile number, such as 0300 1234567" });
       return z.NEVER;
     }),
+    email: z.union([z.literal(""), z.email("Check your email address").max(100, "That’s too long.")]),
     city: line(2, 60, "Enter your city"),
     address: line(8, 250, "Enter the full delivery address"),
     mapsLink: z.string().trim().max(300, "That’s too long."),

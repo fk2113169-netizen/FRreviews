@@ -31,6 +31,7 @@ export interface Order {
   name: string;
   business: string;
   phone: string;
+  email: string | null;
   city: string;
   address: string;
   mapsLink: string | null;

@@ -19,14 +19,14 @@ const reward = values.reward.trim();
 const [stamps, daily, count] = [values.stamps, values.daily, values.stands].map(Number);
 const between = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
 if (
-  !process.env.DATABASE_URL || !name || !reward || reward.length > 60 ||
+  !process.env.DATABASE_ADMIN_URL || !name || !reward || reward.length > 60 ||
   !between(stamps, 3, 20) || !between(daily, 1, 20) || !between(count, 1, 50)
 ) {
-  console.error('Needs DATABASE_URL and --name "Shop". Optional: --reward, --stamps 3 to 20, --daily 1 to 20, --stands 1 to 50.');
+  console.error('Needs DATABASE_ADMIN_URL and --name "Shop". Optional: --reward, --stamps 3 to 20, --daily 1 to 20, --stands 1 to 50.');
   process.exit(1);
 }
 
-const sql = neon(process.env.DATABASE_URL);
+const sql = neon(process.env.DATABASE_ADMIN_URL);
 const shops = await sql`
   SELECT id, name, slug FROM workspaces WHERE lower(name) = lower(${name}) OR slug = ${name}`;
 if (shops.length !== 1) {

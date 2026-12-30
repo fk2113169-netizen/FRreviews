@@ -1,12 +1,12 @@
-// Runs new files in db/migrations once each, in order, on the DATABASE_URL database.
+// Runs new files in db/migrations once each, in order, on the DATABASE_ADMIN_URL database.
 import { readdir, readFile } from "node:fs/promises";
 import { neon } from "@neondatabase/serverless";
 
-if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is not set.");
+if (!process.env.DATABASE_ADMIN_URL) {
+  console.error("DATABASE_ADMIN_URL is not set.");
   process.exit(1);
 }
-const sql = neon(process.env.DATABASE_URL);
+const sql = neon(process.env.DATABASE_ADMIN_URL);
 const folder = new URL("../db/migrations/", import.meta.url);
 
 await sql`CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT now())`;

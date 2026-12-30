@@ -11,12 +11,12 @@ const { values } = parseArgs({
   },
 });
 const name = values.name?.trim();
-if (!process.env.DATABASE_URL || !name) {
-  console.error('Needs DATABASE_URL and --name "Shop name" (or its slug).');
+if (!process.env.DATABASE_ADMIN_URL || !name) {
+  console.error('Needs DATABASE_ADMIN_URL and --name "Shop name" (or its slug).');
   process.exit(1);
 }
 
-const sql = neon(process.env.DATABASE_URL);
+const sql = neon(process.env.DATABASE_ADMIN_URL);
 const shops = await sql`
   SELECT id, name, slug FROM workspaces WHERE lower(name) = lower(${name}) OR slug = ${name}`;
 if (shops.length !== 1) {

@@ -20,8 +20,8 @@ const isGoogle =
   google?.protocol === "https:" &&
   googleHosts.some((host) => google.hostname === host || google.hostname.endsWith(`.${host}`));
 
-if (!process.env.DATABASE_URL || !values.name?.trim() || !isGoogle || !(count >= 1 && count <= 50)) {
-  console.error('Needs DATABASE_URL, --name "Shop", --google "https://… Google review link" and --stands 1 to 50.');
+if (!process.env.DATABASE_ADMIN_URL || !values.name?.trim() || !isGoogle || !(count >= 1 && count <= 50)) {
+  console.error('Needs DATABASE_ADMIN_URL, --name "Shop", --google "https://… Google review link" and --stands 1 to 50.');
   process.exit(1);
 }
 
@@ -32,7 +32,7 @@ const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g,
 const { key, hash } = newOwnerKey();
 const login = newPassword();
 
-const sql = neon(process.env.DATABASE_URL);
+const sql = neon(process.env.DATABASE_ADMIN_URL);
 await sql`
   WITH shop AS (
     INSERT INTO workspaces (name, slug, google_review_url, owner_phone, owner_key_hash, owner_password_hash)

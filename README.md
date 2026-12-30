@@ -48,7 +48,9 @@ Everything is optional for the homepage. Put these in `.env.local`, or in the Ve
 | `REPLIES_PASSWORD` | Unlocks `/replies`, at least 12 characters |
 | `GEMINI_API_KEY` | Drafting review replies |
 | `GEMINI_MODEL` | Optional, to use a different Gemini model |
-| `DATABASE_URL` | Neon Postgres database for shops, stand codes and private messages. Server only |
+| `DATABASE_URL` | The limited Neon Postgres login the site uses. Server only |
+| `DATABASE_ADMIN_URL` | The owner login, for the setup commands. Keep it on your computer, never on Vercel |
+| `PIN_SECRET` | Mixed into staff PINs, 32 characters or more |
 | `INGEST_API_KEY` | Optional. Lets another system call `/api/v1` |
 
 Without `DATABASE_URL`, only the demo stand works.
@@ -56,7 +58,7 @@ Without `DATABASE_URL`, only the demo stand works.
 ## Database
 
 ```bash
-npm run db:migrate
+npm run db:migrate   # updates tables, then the site login's permissions
 npm run shop:add -- --name "Shop name" --google "https://g.page/r/.../review" --phone 03001234567 --stands 2
 ```
 

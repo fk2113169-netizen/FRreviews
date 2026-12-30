@@ -10,6 +10,7 @@ interface NewOrder {
   name: string;
   business: string;
   phone: string;
+  email?: string;
   city: string;
   address: string;
   mapsLink?: string;
@@ -19,9 +20,9 @@ interface NewOrder {
 export async function createOrder(input: NewOrder): Promise<string> {
   const quantity = KITS[input.kit].monthly ? 1 : input.quantity;
   const [row] = await db()`
-    INSERT INTO orders (code, request_id, kit, quantity, total, name, business, phone, city, address, maps_link)
+    INSERT INTO orders (code, request_id, kit, quantity, total, name, business, phone, email, city, address, maps_link)
     VALUES (${`FR-${randomCode(6).toUpperCase()}`}, ${input.requestId}, ${input.kit}, ${quantity},
-      ${orderTotal(input.kit, quantity)}, ${input.name}, ${input.business}, ${input.phone},
+      ${orderTotal(input.kit, quantity)}, ${input.name}, ${input.business}, ${input.phone}, ${input.email || null},
       ${input.city}, ${input.address}, ${input.mapsLink || null})
     ON CONFLICT (request_id) DO UPDATE SET request_id = EXCLUDED.request_id
     RETURNING code`;
@@ -30,7 +31,7 @@ export async function createOrder(input: NewOrder): Promise<string> {
 
 export async function listOrders(status: OrderStatus): Promise<Order[]> {
   const rows = await db()`
-    SELECT id, code, kit, quantity, total, name, business, phone, city, address,
+    SELECT id, code, kit, quantity, total, name, business, phone, email, city, address,
       maps_link AS "mapsLink", status, created_at AS "createdAt", updated_at AS "updatedAt"
     FROM orders WHERE status = ${status}
     ORDER BY CASE WHEN status IN ('new', 'confirmed', 'sent') THEN created_at END ASC, updated_at DESC
