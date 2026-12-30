@@ -1,4 +1,4 @@
-import { whatsAppUrl } from "@/lib/whatsapp-order";
+import { whatsAppUrl } from "@/lib/whatsapp";
 
 /** Digits with a country code, or undefined when it isn't clearly a phone number. */
 export function internationalNumber(contact: string): string | undefined {

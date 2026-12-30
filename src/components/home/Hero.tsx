@@ -54,7 +54,7 @@ export function Hero() {
               href="#order"
               className="rounded-xl bg-sun px-6 py-3.5 font-bold text-ink hover:bg-[#ffd966] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
             >
-              Order on WhatsApp
+              Order now
             </a>
             <button
               type="button"

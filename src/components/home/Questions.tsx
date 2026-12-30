@@ -9,7 +9,7 @@ const QUESTIONS = [
   },
   {
     q: "What if I move or change my business name?",
-    a: "Message us on WhatsApp and we’ll point your stands to the new Google page. You keep the same stands.",
+    a: "Tell us and we’ll point your stands to the new Google page. You keep the same stands.",
   },
   {
     q: "Does this follow Google’s review rules?",

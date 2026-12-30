@@ -14,7 +14,9 @@
     "shop:link": "node --env-file-if-exists=.env.development.local scripts/owner-link.mjs",
     "live:shop:link": "node --env-file=.env.live.local scripts/owner-link.mjs",
     "shop:loyalty": "node --env-file-if-exists=.env.development.local scripts/loyalty-on.mjs",
-    "live:shop:loyalty": "node --env-file=.env.live.local scripts/loyalty-on.mjs"
+    "live:shop:loyalty": "node --env-file=.env.live.local scripts/loyalty-on.mjs",
+    "admin:password": "node --env-file-if-exists=.env.development.local scripts/admin-password.mjs",
+    "live:admin:password": "node --env-file=.env.live.local scripts/admin-password.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

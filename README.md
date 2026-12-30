@@ -17,7 +17,8 @@
 
 ## What it does
 
-- **Homepage** (`/`): explains the product, shows the kits and the monthly plan, and writes the customer's order as a WhatsApp message.
+- **Homepage** (`/`): explains the product, shows the kits and the monthly plan, and takes orders.
+- **Orders page** (`/admin`): where FRreviews sees orders and marks them confirmed, sent and delivered. `npm run admin:password` makes its password.
 - **Tap page** (`/r/[code]`): opens when someone taps a stand. Everyone gets the same two choices, review on Google or message the owner, whatever they thought of their visit. Unknown codes show a "not set up yet" page. Try [the demo](https://frreviews.vercel.app/r/demo).
 - **Stamp card** (`/card/[code]`): opens only from a shop's own stamp card stand. Stamps are for purchases and are kept apart from reviews.
 - **Staff window** (`/staff`): opened with the shop's staff link, then each person's 4-number PIN. Staff scan a card and add stamps.
@@ -43,7 +44,7 @@ Everything is optional for the homepage. Put these in `.env.local`, or in the Ve
 
 | Name | Used for |
 |---|---|
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Number that receives orders |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Number shop owners use to reach FRreviews |
 | `REPLIES_PASSWORD` | Unlocks `/replies`, at least 12 characters |
 | `GEMINI_API_KEY` | Drafting review replies |
 | `GEMINI_MODEL` | Optional, to use a different Gemini model |

@@ -1,5 +1,5 @@
 import { Logo } from "@/components/Logo";
-import { whatsAppUrl } from "@/lib/whatsapp-order";
+import { whatsAppUrl } from "@/lib/whatsapp";
 
 export default function StandNotFound() {
   return (

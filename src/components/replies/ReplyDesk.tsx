@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import type { DraftInput } from "@/lib/reply-drafter";
 import { REPLY_LANGUAGES, type ReplyLanguage } from "@/lib/reply-languages";
-import { whatsAppNumber, whatsAppUrl } from "@/lib/whatsapp-order";
+import { whatsAppNumber, whatsAppUrl } from "@/lib/whatsapp";
 import { ShopForm } from "./ShopForm";
 import { useShops } from "./shops";
 import { errorText, field, primary, secondary } from "./styles";
